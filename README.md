@@ -1,49 +1,49 @@
-# Wallpaper Kalender
+# Calendar Wallpaper
 
-Kalender bulanan dengan 12 tema warna, tipografi besar, dan bayangan diagonal. Buka langsung di browser untuk menjelajahi bulan atau ekspor satu tahun kalender menjadi 12 wallpaper PNG.
+A monthly calendar with 12 color themes, oversized typography, and soft diagonal shadows. Browse the months in your browser or export a full year as 12 PNG wallpapers.
 
-![Pratinjau Januari 2027 dengan latar merah dan lengkungan perak](docs/preview.png)
+![January 2027 calendar with silver arcs on a red background](docs/preview.png)
 
-## Buka di browser
+## Preview in your browser
 
-Unduh atau kloning repositori, lalu buka `wallpaper.html` di browser. Semua gaya dan logika kalender tersedia dalam satu berkas. Pratinjau bisa digunakan secara offline tanpa instalasi atau server lokal.
+Download or clone the repository, then open `wallpaper.html` in your browser. The file contains all the styles and calendar logic, so the preview works offline without installation or a local server.
 
-Tampilan awal adalah **Januari 2027**. Bulan berubah secara manual dan tidak mengikuti tanggal perangkat.
+The calendar opens to **January 2027** by default. Use the arrow keys to change months. The calendar does not follow your device’s date.
 
-| Tombol | Fungsi |
+| Key | Action |
 | --- | --- |
-| ← | Bulan sebelumnya |
-| → | Bulan berikutnya |
+| ← | Previous month |
+| → | Next month |
 
-Navigasi melewati batas tahun. Misalnya, tekan → dari Desember 2027 untuk membuka Januari 2028. Muat ulang halaman untuk kembali ke bulan awal.
+You can navigate across years. For example, press → in December 2027 to open January 2028. Reload the page to return to the starting month.
 
-Untuk memilih bulan awal, tambahkan parameter di akhir alamat berkas, misalnya `wallpaper.html?year=2028&month=2` untuk Februari 2028. Gunakan angka 1–12 untuk bulan.
+To choose a starting month, add `year` and `month` to the file URL. For example, `wallpaper.html?year=2028&month=2` opens February 2028. Use month numbers from 1 to 12.
 
-## Ekspor PNG
+## Export PNG wallpapers
 
-Ekspor menggunakan Node.js, pnpm, dan Chromium dari Playwright. Proyek ini diuji dengan Node.js 22.23.4 dan pnpm 12.31.0.
+Exporting requires Node.js, pnpm, and Playwright’s Chromium browser. The project has been tested with Node.js 22.23.4 and pnpm 12.31.0.
 
-Jalankan sekali dari direktori proyek untuk memasang dependensi dan browser.
+Run these commands once from the project directory to install the dependencies and Chromium.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 ```
 
-Untuk membuat semua wallpaper, jalankan perintah berikut.
+Run the following command to generate all 12 wallpapers.
 
 ```sh
 pnpm run generate
 ```
 
-Generator menyimpan 12 gambar **2560 × 1664 piksel** di folder `output/`, dari `1.png` untuk Januari hingga `12.png` untuk Desember. Ekspor ulang menimpa gambar dengan nama yang sama. Git mengabaikan folder ini.
+The generator saves 12 images at **2560 × 1664 pixels** in `output/`, from `1.png` for January through `12.png` for December. Each export overwrites files with the same names. Git ignores the output directory.
 
-## Kustomisasi
+## Customization
 
-| Pengaturan | Lokasi |
+| Setting | How to change it |
 | --- | --- |
-| Tahun ekspor | Ubah `YEAR` di `generate.mjs`. Nilai awalnya 2027. |
-| Ukuran PNG | Ubah `width` dan `height` pada `viewport` di `generate.mjs`. |
-| Warna bulanan | Ubah pasangan warna bayangan dan cahaya di `THEMES` dalam `wallpaper.html`. |
+| Export year | Set `YEAR` in `generate.mjs`. The default is 2027. |
+| PNG dimensions | Adjust `width` and `height` under `viewport` in `generate.mjs`. |
+| Monthly colors | Edit the shadow and light color pair for each month in `THEMES` in `wallpaper.html`. |
 
-Pilihan bulan di browser hanya berlaku untuk pratinjau. Generator selalu mengekspor semua bulan pada tahun yang ditentukan oleh `YEAR`.
+Your browser selection only affects the preview. The generator always exports all 12 months of the year specified by `YEAR`.

@@ -27,4 +27,4 @@ for (let month = 1; month <= 12; month++) {
 }
 
 await browser.close();
-console.log('Selesai! Semua 12 wallpaper tersimpan di folder ./output');
+console.log('Done! All 12 wallpapers have been saved to the ./output folder');

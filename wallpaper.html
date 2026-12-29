@@ -36,7 +36,10 @@
     }
 
     .grid-overlay {
+      --edge-width: max(1px, .065vw);
       background:
+        linear-gradient(#fff2, #fff2) right / var(--edge-width) 100% no-repeat,
+        linear-gradient(#fff2, #fff2) left bottom / calc(100% - var(--edge-width)) var(--edge-width) no-repeat,
         repeating-linear-gradient(to right, #fff2 0 .065vw, transparent .065vw calc(10% - .81vw),
           #fff2 calc(10% - .81vw) calc(10% - .745vw), transparent calc(10% - .745vw) calc(10% + .09vw)),
         repeating-linear-gradient(to bottom, #fff2 0 .065vw, transparent .065vw calc(20% - 1.32vh),
@@ -60,7 +63,7 @@
       margin-left: -.025em;
       font-size: min(12.55vw, 22.35vh);
       line-height: 1;
-      letter-spacing: -.082em;
+      letter-spacing: -.032em;
       padding-block: .12em;
       font-weight: 400;
       transform: translateY(.01em);
