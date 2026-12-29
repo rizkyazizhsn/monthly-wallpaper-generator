@@ -8,8 +8,75 @@
     * { box-sizing: border-box; }
     body { margin: 0; }
 
+    .controls {
+      position: fixed;
+      right: max(16px, 3vw, env(safe-area-inset-right));
+      bottom: max(16px, 4.8vh, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action {
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      color: white;
+      background: rgb(0 0 0 / 42%);
+      border: 1px solid rgb(255 255 255 / 35%);
+      backdrop-filter: blur(10px);
+      transition: background-color .18s, color .18s;
+    }
+
+    .action:hover, .action:focus-visible {
+      background: white;
+      color: #171717;
+    }
+
+    .action:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 4px;
+    }
+
+    .download-panel {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      right: 0;
+      width: min(250px, 90vw);
+      padding: 8px;
+      background: #191919f5;
+      color: white;
+      border: 1px solid #ffffff35;
+      border-radius: 16px;
+      font: 15px "Helvetica Neue", Arial, sans-serif;
+      box-shadow: 0 8px 32px #0002;
+    }
+
+    .download-panel button {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px;
+      background: none;
+      border: 0;
+      border-radius: 9px;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .download-panel button:is(:hover, :focus-visible) { background: #ffffff20; }
+    .download-panel button:disabled { opacity: .5; cursor: wait; }
+    .download-panel small, #status { font-size: 12px; color: #ccc; }
+    #status { margin: 6px 12px 9px; }
+
     #canvas {
       position: relative;
+      cursor: pointer;
+      touch-action: manipulation;
       width: 100vw;
       height: 100vh;
       overflow: hidden;
@@ -87,11 +154,12 @@
       justify-self: end;
       align-self: center;
       text-align: right;
-      margin-right: -.025em;
+      /* Compensate for the negative tracking after the last digit or dash. */
+      padding-right: .015em;
       font-weight: 400;
       transform: scaleX(1.065);
       transform-origin: right;
-      font-size: min(5.35vw, 9.5vh);
+      font-size: min(5.35vw, 9.35vh);
       line-height: 1.05;
       letter-spacing: -.045em;
     }
@@ -157,6 +225,28 @@
     </div>
   </div>
 
+  <div class="controls">
+    <button type="button" class="action" id="download" aria-label="Download wallpaper"
+            aria-expanded="false" aria-controls="downloads" title="Download wallpaper">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </svg>
+    </button>
+    <div id="downloads" class="download-panel" hidden>
+      <div id="status" role="status">2560 × 1664 px</div>
+      <button type="button" id="single"><span></span><small>PNG</small></button>
+      <button type="button" id="all"><span></span><small>ZIP</small></button>
+    </div>
+    <a class="action github-link" href="https://github.com/rizkyazizhsn/monthly-wallpaper-generator"
+       target="_blank" rel="noopener noreferrer" aria-label="View repository on GitHub (opens in a new tab)"
+       title="View on GitHub">
+      <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+      </svg>
+    </a>
+  </div>
+
   <script>
     const THEMES = {
       1: ['#a31f00', '#e54b30'],
@@ -188,7 +278,7 @@
 
     const selected = new Date(year, month - 1, 1);
 
-    function renderMonth(year, month) {
+    function renderMonth(year, month, root) {
       const monthPadded = String(month).padStart(2, '0');
       const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(year, month - 1, 1));
       const daysInMonth = new Date(year, month, 0).getDate();
@@ -210,30 +300,159 @@
       const endPct = Math.round((month / 12) * 100);
 
       const [shadow, light] = THEMES[month] || THEMES[1];
-      document.documentElement.style.setProperty('--shadow', shadow);
-      document.documentElement.style.setProperty('--light', light);
-      document.getElementById('issueText').innerHTML = `Issue ${monthPadded}<br/>${year}`;
-      document.getElementById('progressText').innerHTML = `${startPct}–${endPct}% of the<br/>year complete`;
-      document.getElementById('monthTitle').textContent = monthName;
-      document.getElementById('beginEndText').innerHTML = `Begins ${firstDayName}<br/>Ends ${lastDayName}`;
-      document.getElementById('weekendText').innerHTML = `${COUNT_WORDS[weekends] || weekends}<br/>Weekends`;
-      document.getElementById('daysCountText').innerHTML = `${NUMBER_WORDS[daysInMonth] || daysInMonth}<br/>Days`;
-      document.getElementById('codeText').innerHTML = `${monthPadded}-<br/>${year}`;
-      document.getElementById('daysList').textContent = entries.join(' ');
+      root.style.setProperty('--shadow', shadow);
+      root.style.setProperty('--light', light);
+      root.querySelector('#issueText').innerHTML = `Issue ${monthPadded}<br/>${year}`;
+      root.querySelector('#progressText').innerHTML = `${startPct}–${endPct}% of the<br/>year complete`;
+      root.querySelector('#monthTitle').textContent = monthName;
+      root.querySelector('#beginEndText').innerHTML = `Begins ${firstDayName}<br/>Ends ${lastDayName}`;
+      root.querySelector('#weekendText').innerHTML = `${COUNT_WORDS[weekends] || weekends}<br/>Weekends`;
+      root.querySelector('#daysCountText').innerHTML = `${NUMBER_WORDS[daysInMonth] || daysInMonth}<br/>Days`;
+      root.querySelector('#codeText').innerHTML = `${monthPadded}-<br/>${year}`;
+      root.querySelector('#daysList').textContent = entries.join(' ');
     }
 
+    const wallpaper = document.querySelector('#canvas');
+    const toggle = document.querySelector('#download');
+    const panel = document.querySelector('#downloads');
+    const single = document.querySelector('#single');
+    const all = document.querySelector('#all');
+    const statusText = document.querySelector('#status');
+
     function showSelectedMonth() {
-      renderMonth(selected.getFullYear(), selected.getMonth() + 1);
+      const year = selected.getFullYear();
+      renderMonth(year, selected.getMonth() + 1, wallpaper);
+      single.firstElementChild.textContent = wallpaper.querySelector('#monthTitle').textContent + ' ' + year;
+      all.firstElementChild.textContent = 'All 12 months · ' + year;
+    }
+
+    function changeMonth(offset) {
+      selected.setMonth(selected.getMonth() + offset);
+      showSelectedMonth();
     }
 
     showSelectedMonth();
+    wallpaper.addEventListener('click', () => {
+      // A click outside the open download menu only dismisses it.
+      if (panel.hidden) changeMonth(1);
+    });
     window.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
-      selected.setMonth(selected.getMonth() + (event.key === 'ArrowRight' ? 1 : -1));
-      showSelectedMonth();
+      changeMonth(event.key === 'ArrowRight' ? 1 : -1);
     });
+
+    function setPanel(open) {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    toggle.onclick = () => setPanel(panel.hidden);
+    document.addEventListener('click', event => {
+      if (!panel.contains(event.target) && !toggle.contains(event.target)) setPanel(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) {
+        setPanel(false);
+        toggle.focus();
+      }
+    });
+
+    // Render the original layout at export size without changing the live calendar.
+    async function renderPNG(canvas, year, month) {
+      const copy = wallpaper.cloneNode(true);
+      renderMonth(year, month, copy);
+      const style = document.createElement('style');
+      style.textContent = document.querySelector('style').textContent;
+      copy.prepend(style);
+      const html = new XMLSerializer().serializeToString(copy);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}">
+        <foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+      const image = new Image();
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      await image.decode();
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png');
+      });
+    }
+
+    // PNG data is already compressed. Store it directly in a ZIP with ASCII filenames.
+    const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
+      for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
+      return n;
+    });
+
+    async function zipPNGs(files) {
+      const records = [], directory = [];
+      let offset = 0, directorySize = 0;
+      for (const { name, blob } of files) {
+        const filename = new TextEncoder().encode(name);
+        let crc = -1;
+        for (const byte of new Uint8Array(await blob.arrayBuffer())) {
+          crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+        }
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(12, 33, true); // ZIP epoch, 1980-01-01
+        local.setUint32(14, ~crc, true);
+        local.setUint32(18, blob.size, true);
+        local.setUint32(22, blob.size, true);
+        local.setUint16(26, filename.length, true);
+        records.push(local, filename, blob);
+
+        const entry = new DataView(new ArrayBuffer(46));
+        entry.setUint32(0, 0x02014b50, true);
+        entry.setUint16(4, 20, true);
+        new Uint8Array(entry.buffer, 6, 26).set(new Uint8Array(local.buffer, 4));
+        entry.setUint32(42, offset, true);
+        directory.push(entry, filename);
+        offset += local.byteLength + filename.length + blob.size;
+        directorySize += entry.byteLength + filename.length;
+      }
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true);
+      end.setUint16(10, files.length, true);
+      end.setUint32(12, directorySize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...records, ...directory, end], { type: 'application/zip' });
+    }
+
+    async function downloadWallpapers(fullYear) {
+      const year = selected.getFullYear();
+      const first = fullYear ? 1 : selected.getMonth() + 1;
+      const count = fullYear ? 12 : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = 2560;
+      canvas.height = 1664;
+      single.disabled = all.disabled = true;
+      try {
+        const files = [];
+        for (let i = 0; i < count; i++) {
+          statusText.textContent = `Preparing ${i + 1} of ${count}…`;
+          const name = `wallpaper-${year}-${String(first + i).padStart(2, '0')}.png`;
+          files.push({ name, blob: await renderPNG(canvas, year, first + i) });
+        }
+        const link = document.createElement('a');
+        link.download = fullYear ? `wallpapers-${year}.zip` : files[0].name;
+        link.href = URL.createObjectURL(fullYear ? await zipPNGs(files) : files[0].blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        statusText.textContent = '2560 × 1664 px';
+        setPanel(false);
+      } catch (error) {
+        console.error(error);
+        statusText.textContent = 'Export failed. Please try again.';
+        setPanel(true);
+      } finally {
+        single.disabled = all.disabled = false;
+        canvas.width = 0;
+      }
+    }
+    single.onclick = () => downloadWallpapers(false);
+    all.onclick = () => downloadWallpapers(true);
   </script>
 </body>
 </html>

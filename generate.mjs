@@ -22,7 +22,10 @@ for (let month = 1; month <= 12; month++) {
   await page.evaluate(() => document.fonts.ready);
 
   const outPath = path.join(OUT_DIR, `${month}.png`);
-  await page.locator('#canvas').screenshot({ path: outPath });
+  await page.locator('#canvas').screenshot({
+    path: outPath,
+    style: '.controls { display: none !important; }',
+  });
   console.log(`Generated: ${outPath}`);
 }
 
