@@ -334,7 +334,13 @@
     showSelectedMonth();
     wallpaper.addEventListener('click', () => {
       // A click outside the open download menu only dismisses it.
-      if (panel.hidden) changeMonth(1);
+      if (!panel.hidden) return;
+      if (selected >= new Date(2027, 11, 1)) {
+        selected.setFullYear(2027, 0, 1);
+        showSelectedMonth();
+        return;
+      }
+      changeMonth(1);
     });
     window.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
