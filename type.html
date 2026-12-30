@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
   <link rel="stylesheet" href="gallery-link.css">
+  <link rel="stylesheet" href="device-preview.css">
+  <script src="device-preview.js"></script>
   <title>Sunlit Type</title>
   <style>
     body { margin: 0; background: #ebd3af; }
@@ -147,8 +149,8 @@
 
     function render() {
       const ratio = Math.min(devicePixelRatio,2);
-      canvas.width = Math.round(innerWidth*ratio);
-      canvas.height = Math.round(innerHeight*ratio);
+      canvas.width = Math.round(canvas.clientWidth*ratio);
+      canvas.height = Math.round(canvas.clientHeight*ratio);
       canvas.setAttribute('aria-label', words[current] + ' — click for next word');
       paint(canvas);
     }
@@ -166,6 +168,7 @@
     });
     addEventListener('resize',render);
     render();
+    setupDevicePreview(canvas, render);
   </script>
 </body>
 </html>

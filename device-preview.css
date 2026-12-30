@@ -1,0 +1,77 @@
+.device-switch {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom), 3dvh);
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #ffffff47;
+  border-radius: 32px;
+  background: #191919ce;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 3px 18px #0002;
+}
+.device-switch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  height: 38px;
+  border: 0;
+  border-radius: 24px;
+  color: white;
+  background: transparent;
+  font: 500 13px/1 "Helvetica Neue", Arial, sans-serif;
+  cursor: pointer;
+}
+.device-switch button[data-mode=full] { padding: 0 10px }
+.device-switch button:hover { background: #fff2 }
+.device-switch button[aria-pressed=true] { background: #faf9f6; color: #161616 }
+.device-switch button:focus-visible { outline: 2px solid #ffa166; outline-offset: 1px }
+
+body[data-preview],dialog[data-preview] {
+  background: #191919;
+  --space: max(76px, 10dvh);
+}
+body[data-preview] > canvas, body[data-preview] > #canvas,
+dialog[data-preview] > canvas {
+  position: fixed;
+  top: 50dvh;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: min(92vw, (100dvh - 2 * var(--space)) * var(--preview-ratio));
+  height: auto;
+  aspect-ratio: var(--preview-ratio);
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #ffffff30, 0 10px 40px #0005;
+}
+[data-preview=mobile] > :is(canvas,#canvas) { border-radius: min(3dvh, 24px) }
+dialog[data-preview] {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+dialog[data-preview] footer {
+  position: absolute;
+  left: 3vw;
+  right: 3vw;
+  bottom: 0;
+}
+dialog[data-preview] .device-switch { bottom: 10px }
+@media(max-width: 760px) {
+  dialog[data-preview] { --space: 122px }
+  dialog[data-preview] footer { bottom: 53px; justify-content: center; padding: 6px; gap: 6px }
+  dialog[data-preview] footer b { width: auto; font-size: 12px }
+}
+@media(max-height: 440px) {
+  body[data-preview],dialog[data-preview] { --space: 62px }
+  .device-switch { bottom: 6px }
+  dialog[data-preview] footer { bottom: 0; justify-content: flex-end; padding: 8px }
+  dialog[data-preview] footer b { display: none }
+  dialog[data-preview] .device-switch { left: 10px; transform: none }
+}

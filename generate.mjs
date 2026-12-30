@@ -24,7 +24,7 @@ for (let month = 1; month <= 12; month++) {
   const outPath = path.join(OUT_DIR, `${month}.png`);
   await page.locator('#canvas').screenshot({
     path: outPath,
-    style: '.controls { display: none !important; }',
+    style: '.controls, .device-switch { display: none !important; }',
   });
   console.log(`Generated: ${outPath}`);
 }
