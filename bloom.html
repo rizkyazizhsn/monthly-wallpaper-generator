@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <link rel="stylesheet" href="gallery-link.css">
+  <title>Modular Bloom</title>
+  <style>
+    body { margin: 0; background: #f5f3ee; }
+    canvas { display: block; width: 100%; height: 100dvh; cursor: pointer; touch-action: manipulation; }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+</style>
+</head>
+<body>
+  <canvas aria-live="polite" title="Click or use arrow keys to change palette"></canvas>
+  <a class="gallery-link" href="index.html" aria-label="Back to gallery" title="Back to gallery">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 12H4m7-7-7 7 7 7"/>
+    </svg>
+  </a>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <script src="png-export.js"></script>
+<script>
+    const canvas = document.querySelector('canvas');
+    const palettes = [
+      ['Ember', '#f5f3ee', '#222222', '#ed4b0b'],
+      ['Cobalt', '#f4edda', '#152b50', '#3265ff'],
+      ['Moss', '#e9ecd9', '#183e31', '#ebae2c'],
+      ['Rose', '#ffdfd8', '#521e32', '#fb4939'],
+      ['Midnight', '#161717', '#e6e4d9', '#ff5824']
+    ];
+    let current = 0;
+
+    function paint(target) {
+      const ctx = target.getContext('2d');
+      const {width, height} = target;
+      const [,paper,ink,accent] = palettes[current];
+      ctx.fillStyle = paper;
+      ctx.fillRect(0,0,width,height);
+
+      const wide = width / height >= 1.2;
+      const cols = wide ? 5 : 3;
+      const rows = wide ? 3 : 4;
+      const gap = Math.min(width / cols, height / rows) * .055;
+      const cell = (width - (cols+1)*gap) / cols;
+      // Keep the disc circular and share the remaining height between the other rows.
+      const band = Math.min(cell, (height - (rows+1)*gap) / rows);
+      const unit = (height - (rows+1)*gap - band) / (rows-1);
+      const edges = [gap];
+      for (let i=0; i<rows; i++) edges.push(edges[i] + (i===2 ? band : unit) + gap);
+
+      // Corners run clockwise from top left. A zero joins the surrounding petals.
+      function tile(x,y,w,h,corners) {
+        const left = gap + x*(cell+gap);
+        const top = edges[y];
+        const length = w*(cell+gap)-gap;
+        const depth = edges[y+h]-top-gap;
+        const r = Math.min(cell,depth)/2;
+        ctx.beginPath();
+        ctx.roundRect(left,top,length,depth,Array.from(corners,bit => Number(bit)*r));
+        ctx.fillStyle = ink;
+        ctx.fill();
+      }
+
+      tile(0,0,1,2,'1101');
+      tile(1,0,1,1,'1101');
+      tile(2,0,1,1,'1110');
+      tile(1,1,1,1,'1010');
+      tile(2,1,1,2,'0110');
+      tile(0,2,2,1,'1101');
+      if (wide) {
+        tile(3,0,2,1,'1110');
+        tile(3,1,1,1,'0101');
+        tile(4,1,1,2,'1011');
+        tile(3,2,1,1,'0011');
+      } else {
+        tile(0,3,1,1,'1011');
+        tile(1,3,1,1,'0011');
+        tile(2,3,1,1,'0111');
+      }
+      ctx.beginPath();
+      ctx.arc(gap+band/2,edges[2]+band/2,band/2,0,2*Math.PI);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    }
+
+    function render() {
+      const ratio = Math.min(devicePixelRatio,2);
+      canvas.width = Math.round(innerWidth*ratio);
+      canvas.height = Math.round(innerHeight*ratio);
+      canvas.setAttribute('aria-label', 'Modular Bloom · ' + palettes[current][0] + ' — click for next palette');
+      paint(canvas);
+    }
+    function change(step) {
+      current = (current + step + palettes.length) % palettes.length;
+      render();
+    }
+    const download = setupPngExport(() => 'modular-bloom-' + palettes[current][0].toLowerCase(), paint);
+    canvas.onclick = () => change(1);
+    addEventListener('keydown', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowLeft') change(-1);
+      if (event.key === 'ArrowRight') change(1);
+      if (event.key.toLowerCase() === 's') download();
+    });
+    addEventListener('resize',render);
+    render();
+  </script>
+</body>
+</html>
