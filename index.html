@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse interactive wallpaper collections, from monthly calendars and geometric patterns to light, terrain and sound studies.">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Wallpapers — Collection Index</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wallpapers — Collection Index">
+  <meta property="og:description" content="Browse interactive wallpaper collections, from monthly calendars and geometric patterns to light, terrain and sound studies.">
+  <meta property="og:image" content="previews/wallpaper-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1728">
+  <meta property="og:image:height" content="1296">
+  <meta property="og:image:alt" content="A monitor with a geometric wallpaper beside a laptop displaying a December calendar wallpaper.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wallpapers — Collection Index">
+  <meta name="twitter:description" content="Browse interactive wallpaper collections, from monthly calendars and geometric patterns to light, terrain and sound studies.">
+  <meta name="twitter:image" content="previews/wallpaper-preview.jpg">
+  <meta name="twitter:image:alt" content="A monitor with a geometric wallpaper beside a laptop displaying a December calendar wallpaper.">
+  <style>
+    * { box-sizing: border-box }
+    :root { --paper:#f8f8f5; --ink:#181916; --grey:#64655e; --rule:#d7d8d1; --accent:#eb4c22 }
+    body { margin:0 auto; max-width:1920px; padding:0 clamp(18px,4vw,76px); font:16px "Helvetica Neue",Helvetica,Arial,sans-serif; background:var(--paper); color:var(--ink) }
+    button,a { color:inherit; font:inherit; text-decoration:none }
+    button { cursor:pointer; border:0; padding:0; background:none }
+    a:focus-visible,button:focus-visible { outline:3px solid var(--accent); outline-offset:4px }
+    svg { display:block; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.65 }
+    header,.toolbar,nav,.actions,footer,.view,.caption,.actions>* { display:flex; align-items:center }
+    header,.toolbar,footer { justify-content:space-between }
+    header { padding:clamp(36px,5vw,86px) 0 clamp(40px,4vw,72px) }
+    h1 { font-size:clamp(46px,7.4vw,136px); font-weight:500; letter-spacing:-.06em; line-height:1; margin:0; display:flex; align-items:center; gap:.21em }
+    h1 svg { width:.79em; height:.79em; color:var(--accent); stroke-width:3.1; margin-top:.06em }
+    .beta { align-self:flex-start; margin-top:.95em; padding:.36em .64em; border:1px solid var(--accent); border-radius:2em; color:#b33712; font:600 clamp(10px,1vw,14px)/1 "Helvetica Neue",Arial,sans-serif; letter-spacing:.06em; text-transform:uppercase }
+    .actions { gap:26px; font-size:15px; letter-spacing:-.02em }
+    .actions>* { gap:8px }
+    .actions button { padding:11px 17px; border:1px solid #babbb4; border-radius:28px }
+    .actions button:hover { color:white; background:var(--ink); border-color:var(--ink) }
+    .actions a:hover, footer a:hover { color:var(--accent) }
+    .toolbar { border-bottom:1px solid var(--rule); gap:12px; margin-bottom:24px }
+    nav { gap:clamp(14px,2.25vw,38px); flex-wrap:wrap }
+    nav a { padding:12px 0 17px; color:var(--grey); position:relative; letter-spacing:-.025em }
+    nav a[aria-current], nav a:hover { color:var(--ink) }
+    nav a[aria-current]::after { content:""; position:absolute; inset:auto 0 -1px; height:2px; background:var(--ink) }
+    sup { margin-left:4px; font-size:10px; font-variant-numeric:tabular-nums }
+    .view { gap:4px; padding-bottom:5px }
+    .view button { padding:9px; color:var(--grey); border-radius:5px }
+    .view button:hover { background:#eaeae5 }
+    .view button[aria-pressed=true] { background:var(--ink); color:white }
+    .view svg { width:17px; height:17px }
+    main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px clamp(16px,1.65vw,34px) }
+    .card { display:block; min-width:0 }
+    .art { display:block; overflow:hidden; background:#e8e7e0; aspect-ratio:20/13; border-radius:5px }
+    .art img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .35s }
+    .caption { gap:13px; margin-top:13px; font-size:clamp(18px,1.45vw,26px); letter-spacing:-.03em; font-weight:500 }
+    .num { font:12px monospace; color:var(--grey); letter-spacing:0 }
+    .caption svg { margin-left:auto; transition:transform .2s }
+    .card:is(:hover,:focus-visible) .caption svg { color:var(--accent); transform:translate(2px,-2px) }
+    .card:hover .art img { transform:scale(1.035) }
+    .experiments { grid-column:1/-1 }
+    .experiments .art { display:grid; grid-template-columns:repeat(4,1fr); aspect-ratio:40/13 }
+    .experiments img { min-height:0; min-width:0 }
+    .list { display:block }
+    .list .card { display:flex; gap:22px; align-items:center; padding:14px 0; border-bottom:1px solid var(--rule) }
+    .list .caption { margin:0; flex:1 }
+    .list .art { width:clamp(84px,10vw,164px); aspect-ratio:20/13 }
+    .list .experiments .art { grid-template-columns:repeat(2,1fr) }
+    .list .experiments img:nth-child(n+5) { display:none }
+    footer { margin:56px 0 0; padding:22px 0 36px; border-top:1px solid var(--rule); font-size:14px; color:var(--grey) }
+    [hidden] { display:none!important }
+    @media(max-width:960px) {
+      main { grid-template-columns:repeat(2,minmax(0,1fr)) }
+      .actions { gap:14px }
+      .actions button { padding:9px 13px }
+      nav { font-size:14px }
+    }
+    @media(max-width:720px) {
+      header { padding:32px 0 28px }
+      h1 { font-size:clamp(24px,8.5vw,62px) }
+      .beta { margin-top:.25em; padding:.3em .5em }
+      .actions span { display:none }
+      .actions { gap:12px }
+      .actions button { padding:9px }
+      .toolbar { flex-wrap:wrap; gap:3px; margin-bottom:16px }
+      nav { flex-wrap:nowrap; overflow-x:auto; gap:16px; scrollbar-width:none }
+      nav a { padding:12px 0; flex:none }
+      nav sup { display:none }
+      .view { display:none }
+      main { gap:25px 14px }
+      .caption { margin-top:9px; gap:9px; font-size:17px }
+      .experiments .art { grid-template-columns:repeat(2,1fr); aspect-ratio:10/13 }
+      .list .card { gap:12px }
+      footer { margin-top:32px }
+    }
+    @media(max-width:560px) { main { grid-template-columns:1fr } }
+    @media(prefers-reduced-motion:reduce) { .art img,.caption svg { transition:none } }
+  </style>
+</head>
+<body id="top">
+  <header>
+    <h1>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path id="rays" d="M16 0V32M0 16H32"/>
+        <use href="#rays" transform="rotate(30 16 16)"/><use href="#rays" transform="rotate(60 16 16)"/>
+      </svg>Wallpapers<span class="beta">Beta</span>
+    </h1>
+    <div class="actions">
+      <button id="shuffle" aria-label="Open a random collection" title="Open a random collection">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h3c5 0 9 12 13 12h4m-4-4 4 4-4 4M2 18h3q2 0 5-4m4-5q2-3 4-3h4m-4-4 4 4-4 4"/></svg>
+        <span>Shuffle</span>
+      </button>
+      <a href="https://github.com/rizkyazizhsn/monthly-wallpaper-generator" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" style="fill:currentColor;stroke:none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </header>
+  <div class="toolbar">
+    <nav aria-label="Filter wallpaper collections"></nav>
+    <div class="view" role="group" aria-label="Layout">
+      <button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 1.5h5.8v5.8H1.5zM10.7 1.5h5.8v5.8h-5.8zM1.5 10.7h5.8v5.8H1.5zM10.7 10.7h5.8v5.8h-5.8z"/></svg></button>
+      <button aria-label="List view" title="List view" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M0 3h3m2 0h13M0 9h3m2 0h13M0 15h3m2 0h13"/></svg></button>
+    </div>
+  </div>
+  <main aria-label="Wallpaper collections"></main>
+  <footer><span id="count" aria-live="polite"></span><a href="#top">Back to top ↑</a></footer>
+  <script>
+    const collections = [
+      ['wallpaper', 'Monthly Calendar', 'Calendar'],
+      ['geometry', 'Half Circles', 'Geometry'],
+      ['ambient', 'Ambient Light', 'Nature'],
+      ['terrain', 'Terrain Studies', 'Nature'],
+      ['chromatic', 'Chromatic Index', 'Abstract'],
+      ['retro', 'Retro Geometric', 'Geometry'],
+      ['sound', 'Sound Studies', 'Abstract'],
+      ['swiss', 'Swiss Typography', 'Calendar'],
+      ['rings', 'Signal Rings', 'Geometry'],
+      ['nature', 'Wild Ridges', 'Nature'],
+      ['fold', 'Twin Arcs', 'Geometry'],
+      ['samples', 'Wallpaper Studies', 'Experiments']
+    ];
+    const gallery = document.querySelector('main');
+    const nav = document.querySelector('nav');
+    const categories = ['All', ...new Set(collections.map(item=>item[2]))];
+    for (const category of categories) {
+      const link = document.createElement('a');
+      link.href = '#'+category.toLowerCase();
+      const count = collections.filter(item=>category==='All'||category===item[2]).length;
+      link.innerHTML = category+'<sup>'+count+'</sup>';
+      nav.append(link);
+    }
+    collections.forEach(([file,name,category],i)=>{
+      const card=document.createElement('a');
+      card.href=file+'.html';
+      card.dataset.category=category;
+      card.className='card';
+      const samples=file==='samples';
+      if(samples)card.classList.add('experiments');
+      const images=samples ? Array.from({length:8},(_,j)=>'sample-'+j+'.webp') : [file+'.jpg'];
+      const thumbnails=images.map(src=>'<img alt="" loading="lazy" src="previews/'+src+'">').join('');
+      card.innerHTML='<span class="art">'+thumbnails+'</span>'+
+        '<span class="caption"><span class="num">'+String(i+1).padStart(2,'0')+'</span>'+name+
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></span>';
+      gallery.append(card);
+    });
+
+    function filter(){
+      const category=categories.find(c=>'#'+c.toLowerCase()===location.hash)||'All';
+      for(const link of nav.children){
+        if(link.hash==='#'+category.toLowerCase())link.setAttribute('aria-current','true');
+        else link.removeAttribute('aria-current');
+      }
+      const visible=[];
+      for(const card of gallery.children){
+        card.hidden=category!=='All'&&card.dataset.category!==category;
+        if(!card.hidden)visible.push(card);
+      }
+      document.querySelector('#count').textContent=visible.length===1?'1 collection':visible.length+' collections';
+      document.querySelector('#shuffle').onclick=()=>visible[Math.floor(Math.random()*visible.length)].click();
+    }
+    filter();
+    window.addEventListener('hashchange',filter);
+    const views=document.querySelectorAll('.view button');
+    views.forEach((button,i)=>button.onclick=()=>{
+      gallery.classList.toggle('list',i===1);
+      views.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    });
+    document.querySelector('footer a').onclick=event=>{
+      event.preventDefault();
+      window.scrollTo(0,0);
+    };
+  </script>
+</body>
+</html>

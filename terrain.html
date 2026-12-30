@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+<title>Terrain Studies — Imaginary Landscapes</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f1eddf; font-family: Helvetica, Arial, sans-serif }
+  canvas { display: block; width: 100%; height: 100dvh; cursor: pointer; touch-action: manipulation }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+</style>
+<canvas aria-label="Terrain Studies"></canvas>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+<script src="png-export.js"></script>
+<script>
+  // Fictional peaks. Each hill is defined by its center, two radii, and relative height.
+  const plates = [
+    { name: 'Kirana', kind: 'Volcanic ridge', peak: 2840, seed: 41, ink: '#123f38',
+      hills: [[.68,.36,.16,.235,1],[.53,.57,.22,.18,.74],[.86,.18,.27,.17,.51],
+              [.33,.46,.15,.11,.36],[.9,.52,.16,.11,.32],[.44,.14,.13,.16,.27]] },
+    { name: 'Aster', kind: 'Twin summits', peak: 3620, seed: 78, ink: '#193968',
+      hills: [[.42,.43,.17,.23,1],[.78,.35,.18,.21,.99],[.64,.56,.3,.13,.51],
+              [.57,.18,.16,.15,.46],[.26,.61,.18,.14,.43],[.99,.55,.14,.16,.4]] },
+    { name: 'Sora', kind: 'Caldera', peak: 1760, seed: 27, ink: '#783c32',
+      hills: [[.59,.4,.31,.29,1.25],[.58,.4,.14,.14,-1.14],[.77,.24,.15,.15,.48],
+              [.39,.59,.16,.16,.39],[.91,.48,.15,.23,.48],[.32,.28,.15,.13,.31]] }
+  ];
+  const screenCanvas = document.querySelector('canvas');
+  let index = 0;
+  const accent = '#e44422', black = '#192623', paper = '#f3efe3';
+  const mono = 'Menlo, Consolas, monospace';
+
+  function randomSource(seed) {
+    return () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+
+  // A continuous height field keeps the contours of neighbouring levels separate.
+  function terrain(plate, width, height) {
+    const random = randomSource(plate.seed);
+    const lattice = Float32Array.from({length: 256*256}, () => random() - .5);
+    const at = (x,y) => lattice[(x & 255) + (y & 255)*256];
+    function noise(x,y) {
+      const a = Math.floor(x), b = Math.floor(y);
+      let u = x-a, v = y-b;
+      u *= u*(3-2*u);
+      v *= v*(3-2*v);
+      return (1-v)*((1-u)*at(a,b)+u*at(a+1,b)) + v*((1-u)*at(a,b+1)+u*at(a+1,b+1));
+    }
+    const values = new Float32Array(width*height);
+    let peak = 0;
+    for (let j=0; j<height; j++) {
+      for (let i=0; i<width; i++) {
+        const x=i/(width-1), y=j/(height-1);
+        const u=x+.074*noise(x*6,y*4)+.025*noise(x*15,y*11);
+        const v=y+.082*noise(x*5+21,y*5)+.028*noise(x*16+53,y*9);
+        let z=0;
+        for (const [cx,cy,rx,ry,h] of plate.hills) {
+          z+=h*Math.exp(-(((u-cx)/rx)**2+((v-cy)/ry)**2));
+        }
+        z*=1+.115*noise(x*14,y*9)+.048*noise(x*35,y*23)+.015*noise(x*83,y*54);
+        const pos=j*width+i;
+        values[pos]=z;
+        if (z>values[peak]) peak=pos;
+      }
+    }
+    const max=values[peak];
+    for(let i=0;i<values.length;i++) values[i]/=max;
+    return {values,peak};
+  }
+
+  // Interpolate level crossings within each cell of the height field.
+  function contours(ctx, field, cols, rows, w, h, ink) {
+    const lines = Array.from({length: 46},()=>new Path2D());
+    const dx=w/(cols-1),dy=h/(rows-1);
+    for(let y=0;y<rows-1;y++) for(let x=0;x<cols-1;x++) {
+      const i=y*cols+x;
+      const a=field[i]*46,b=field[i+1]*46,c=field[i+cols+1]*46,d=field[i+cols]*46;
+      const last=Math.min(45,Math.floor(Math.max(a,b,c,d)));
+      for(let k=Math.max(1,Math.floor(Math.min(a,b,c,d))+1);k<=last;k++){
+        const path=lines[k];
+        let move=true;
+        function point(u,v) {
+          if(move) path.moveTo(u*dx,v*dy);
+          else path.lineTo(u*dx,v*dy);
+          move=!move;
+        }
+        if((a<k)!==(b<k)) point(x+(k-a)/(b-a),y);
+        if((b<k)!==(c<k)) point(x+1,y+(k-b)/(c-b));
+        if((c<k)!==(d<k)) point(x+(k-d)/(c-d),y+1);
+        if((d<k)!==(a<k)) point(x,y+(k-a)/(d-a));
+      }
+    }
+    ctx.lineCap='round';
+    lines.forEach((path,k)=>{
+      ctx.lineWidth=k%5===0?1.55:.78;
+      ctx.strokeStyle=k>31?paper+'b8':ink+(k%5===0?'dc':'a4');
+      ctx.stroke(path);
+    });
+  }
+
+  function draw(canvas,plate) {
+    const ctx=canvas.getContext('2d');
+    const portrait=canvas.width/canvas.height<1.05;
+    const W=portrait?620:1280,H=W*canvas.height/canvas.width;
+    const scale=canvas.width/W;
+    ctx.setTransform(scale,0,0,scale,0,0);
+    const mapH=portrait ? H-Math.min(H*.34, 360) : H*.79;
+    const cols=520,rows=340;
+    const {values,peak}=terrain(plate,cols,rows);
+    // Quantized hypsometric tints, with a light paper texture.
+    const colors=[paper,plate.ink].map(hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16)));
+    const image=ctx.createImageData(canvas.width,canvas.height);
+    const random=randomSource(plate.seed);
+    const xScale=(cols-1)/canvas.width,yScale=(rows-1)/(mapH*scale);
+    for(let y=0;y<canvas.height;y++){
+      const v=y*yScale,j=Math.min(rows-2,Math.floor(v)),fy=v-j;
+      for(let x=0;x<canvas.width;x++){
+        const u=x*xScale,i=Math.floor(u),fx=u-i,p=j*cols+i;
+        const z=v>=rows-1?0:((1-fy)*(values[p]*(1-fx)+values[p+1]*fx)
+          +fy*(values[p+cols]*(1-fx)+values[p+cols+1]*fx))*46;
+        const tint=z<5?0:z<10?.055:z<15?.12:z<20?.21:z<25?.32:z<31?.45:z<36?.68:z<41?.83:.98;
+        const grain=(random()+random()-1)*13;
+        const off=(y*canvas.width+x)*4;
+        for(let k=0;k<3;k++) image.data[off+k]=colors[0][k]*(1-tint)+colors[1][k]*tint+grain;
+        image.data[off+3]=255;
+      }
+    }
+    ctx.putImageData(image,0,0);
+    function stroke(x,y,u,v,color=black,lw=1){
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke();
+    }
+    function text(t,x,y,size,weight=400,font='Helvetica Neue, Arial, sans-serif',tracking=0,color=black,align='left'){
+      ctx.font=weight+' '+size+'px '+font;ctx.fillStyle=color;ctx.letterSpacing=tracking+'px';ctx.textAlign=align;ctx.fillText(t,x,y);
+    }
+    function circle(x,y,r,color){
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    }
+    const margin=W*.04,top=H*.052;
+    ctx.save();
+    ctx.beginPath();ctx.rect(0,0,W,mapH);ctx.clip();
+    for(let i=0;i<9;i++){
+      const x=margin+i*(W-2*margin)/8;
+      stroke(x,0,x,mapH,'#1d443221',.75);
+      for(let j=0;j<4;j++){
+        const y=mapH*(j+.5)/4;
+        if(!i)stroke(0,y,W,y,'#1d443221',.75);
+        stroke(x-4,y,x+4,y,'#21342abb');stroke(x,y-4,x,y+4,'#21342abb');
+      }
+    }
+    contours(ctx,values,cols,rows,W,mapH,plate.ink);
+    const px=peak%cols*W/(cols-1),py=Math.floor(peak/cols)*mapH/(rows-1);
+    circle(px,py,10,paper);circle(px,py,7,accent);
+    const angle=px>W*.69?-1:1;
+    const tx=px+angle*(portrait?76:120),ty=py-76;
+    stroke(px,py,tx,ty,accent,2);
+    const lx=angle>0?tx:tx-100;
+    ctx.fillStyle=accent;ctx.fillRect(lx,ty-26,100,27);
+    text(plate.peak+' m',lx+50,ty-7,16,600,mono,0,paper,'center');
+    ctx.restore();
+
+    const badge=portrait?0.87:1;
+    ctx.save();ctx.translate(margin,top);ctx.scale(badge,badge);
+    ctx.fillStyle=paper;ctx.fillRect(-5,-6,212,83);
+    ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(0,31);ctx.lineTo(18,0);ctx.lineTo(36,31);ctx.fill();
+    text('Terrain',49,24,32,600,undefined,-1.6);
+    text('Studies',49,54,32,600,undefined,-1.6);
+    text('0'+(index+1),0,55,17,500,mono);
+    ctx.restore();
+
+    const base=mapH-32;
+    ctx.fillStyle=paper;ctx.fillRect(margin-5,base-65,portrait?165:195,77);
+    text('0',margin,base-13,14,500,mono);
+    text('5 km',margin+146,base-13,14,500,mono,0,black,'right');
+    for(let i=0;i<5;i++){
+      ctx.fillStyle=i%2?paper:black;ctx.fillRect(margin+i*29,base,29,6);
+    }
+    ctx.strokeStyle=black;ctx.lineWidth=1;ctx.strokeRect(margin,base,145,6);
+    stroke(0,mapH,W,mapH,black,2);
+    const foot=H-mapH;
+    const size=Math.min(portrait ? foot*.56 : foot*.99,W*(portrait ? .29 : .245));
+    const baseline=mapH+(portrait ? size*.84 : foot*.81);
+    text(plate.name,margin-size*.055,baseline,size,500,undefined,-size*.045);
+    const x=portrait?margin:W*.62;
+    const right=W-margin;
+    const row=portrait?H-70:mapH+foot*.46;
+    const labelSize=Math.min(16,foot*.115);
+    text('LANDFORM',x,row-29,labelSize,500,mono,.8,plate.ink);
+    text('ELEVATION',right,row-29,labelSize,500,mono,.8,plate.ink,'right');
+    stroke(x,row-11,right,row-11,black);
+    text(plate.kind,x,row+27,27,500,undefined,-1);
+    text(plate.peak.toLocaleString('en-US')+' m',right,row+27,27,500,undefined,-1,black,'right');
+  }
+
+  function render(){
+    const dpr=Math.min(window.devicePixelRatio,2);
+    screenCanvas.width=Math.round(innerWidth*dpr);
+    screenCanvas.height=Math.round(innerHeight*dpr);
+    const plate=plates[index];
+    document.title='Terrain Studies — '+plate.name;
+    screenCanvas.setAttribute('aria-label',plate.name+', fictional '+plate.kind+', '+plate.peak+' metres. Click for next landscape.');
+    draw(screenCanvas,plate);
+  }
+  function change(step){index=(index+step+plates.length)%plates.length;render()}
+  screenCanvas.onclick=()=>change(1);
+  const download = setupPngExport(
+      () => 'terrain-' + plates[index].name.toLowerCase(),
+      output => draw(output,plates[index])
+    );
+    window.addEventListener('keydown',event=>{
+    if(event.metaKey||event.ctrlKey||event.altKey||event.repeat)return;
+    if(event.key==='ArrowLeft')change(-1);
+    if(event.key==='ArrowRight')change(1);
+    if(event.key.toLowerCase()==='s')download();
+  });
+  let timer;
+  window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(render,120)});
+  render();
+</script>
+</html>

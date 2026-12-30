@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Half Circles</title>
+  <style>
+    body {
+      margin: 0;
+      background: #030409;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      touch-action: manipulation;
+      cursor: default;
+    }
+
+    #options {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #19221fc9;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #options:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+    dialog {
+      position: fixed;
+      inset: max(14px, 4.5vh) 4.5vw auto auto;
+      margin: 0;
+      box-sizing: border-box;
+      width: min(336px, 91vw);
+      max-width: none;
+      max-height: 90dvh;
+      padding: 22px;
+      border: 1px solid #fff3;
+      border-radius: 20px;
+      background: #1b1716ed;
+      backdrop-filter: blur(22px);
+      color: #fff9ed;
+      font: 15px "Helvetica Neue", Arial, sans-serif;
+      box-shadow: 0 16px 64px #13090140;
+    }
+
+    dialog::backdrop {
+      background: #13090116;
+    }
+
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h1 {
+      font: bold 24px Helvetica, Arial, sans-serif;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+
+    dialog button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+    }
+
+    #close {
+      background: transparent;
+      color: inherit;
+      font-size: 24px;
+      width: 34px;
+      height: 34px;
+    }
+
+    select,
+    #export {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+    }
+
+    select {
+      color: inherit;
+      color-scheme: dark;
+      background: #ffffff12;
+      border: 1px solid #fff3;
+    }
+
+    option {
+      background: #292423;
+    }
+
+    label:not(.row) {
+      display: block;
+      margin: 20px 0 7px;
+      font-size: 13px;
+      color: #fff9edbb;
+    }
+
+    .row {
+      margin: 18px 0;
+      cursor: pointer;
+    }
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: #ffdec0;
+    }
+
+    #export {
+      color: #221c18;
+      background: #fff3e0;
+      font-weight: 600;
+    }
+
+    #export:hover {
+      background: white;
+    }
+
+    #export:disabled {
+      opacity: .65;
+      cursor: progress;
+    }
+
+    #hint {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #fff9edbd;
+    }
+
+    #message {
+      position: fixed;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      background: #231916ee;
+      border-radius: 18px;
+      padding: 10px 16px;
+      color: white;
+      font: 14px sans-serif;
+      pointer-events: none;
+    }
+
+    #message:empty {
+      display: none;
+    }
+    fieldset { margin:18px 0 0; padding:0; border:0; }
+    legend { padding:0; margin-bottom:8px; font-size:13px; color:#fff9edbb; }
+    .choices { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+    .choices label {
+      display:flex; align-items:center; gap:7px; position:relative;
+      margin:0; padding:12px 8px; border-radius:10px; cursor:pointer;
+      color:inherit; background:#08090a; border:1px solid #ffffff26;
+    }
+    .choices label:hover { border-color:#fff8; }
+    .choices label:has(:checked) { border-color:var(--accent); }
+    .choices label:has(:focus-visible) { outline:2px solid white; }
+    .choices input { position:absolute; opacity:0; }
+    .swatch {
+      width:16px; height:16px; border-radius:50%; margin-right:12px;
+      background:var(--ink); box-shadow:12px 0 var(--accent);
+    }
+    .choices label:has(:checked)::after { content:'✓'; margin-left:auto; }
+    #options { background:#17191cbb; }
+    #export { margin-top:16px; }
+    #options[hidden] { display:none; }
+  </style>
+</head>
+
+<body>
+  <canvas aria-label="Pale blue semicircles and orange circles on a black background"></canvas>
+  <button id="options" aria-haspopup="dialog" aria-label="Wallpaper options" title="Wallpaper options">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <dialog aria-labelledby="heading">
+    <header>
+      <h1 id="heading">Half Circles</h1><button id="close" aria-label="Close">×</button>
+    </header>
+    <fieldset>
+      <legend>Color palette</legend>
+      <div class="choices" id="palettes"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Background</legend>
+      <div class="choices" id="backgrounds"></div>
+    </fieldset>
+    <label for="size">PNG resolution</label>
+    <select id="size">
+      <option value="2560x1664">MacBook Air · 2560 × 1664</option>
+      <option value="3024x1964">MacBook Pro 14″ · 3024 × 1964</option>
+      <option value="3456x2234">MacBook Pro 16″ · 3456 × 2234</option>
+      <option value="1920x1080">Full HD · 1920 × 1080</option>
+      <option value="2560x1440">QHD · 2560 × 1440</option>
+      <option value="3840x2160">4K · 3840 × 2160</option>
+      <option value="1290x2796">Phone · 1290 × 2796</option>
+    </select>
+    <button id="export">Download PNG</button>
+    <p id="hint">← → Palette · B Background · S Save · H Hide</p>
+  </dialog>
+  <div id="message" role="status"></div>
+  <script>
+    // Each letter points towards the curved edge. Lowercase means concentric lines.
+    const tiles = [
+      ['RL','UU','RR','DU','RL','DU','rR','O'],
+      ['DU','Du','LL','UU','DD','RL','DU','LL'],
+      ['RR','DU','RL','DU','rL','UU','RL','DU'],
+      ['O','UU','RR','RL','DU','Ll','DD','RR']
+    ];
+    const palettes = [
+      {name:'Original', black:'#d9eff2', white:'#152c36', accent:'#ff692e'},
+      {name:'Cobalt', black:'#adcfff', white:'#112765', accent:'#3169ff'},
+      {name:'Mint', black:'#b7f4df', white:'#0a493f', accent:'#16c790'},
+      {name:'Honey', black:'#ffe8b2', white:'#542d16', accent:'#f5a20b'},
+      {name:'Orchid', black:'#e1ceff', white:'#402562', accent:'#b85df0'},
+      {name:'Cherry', black:'#ffcbd3', white:'#581731', accent:'#f53451'}
+    ];
+    const backgrounds = {black:'#030409', white:'#ffffff'};
+    let current=0, background='black';
+    const angles = {R:0, D:Math.PI/2, L:Math.PI, U:-Math.PI/2};
+    const view = document.querySelector('canvas');
+    const options = document.querySelector('#options');
+    const panel = document.querySelector('dialog');
+    const size = document.querySelector('#size');
+    const save = document.querySelector('#export');
+    const message = document.querySelector('#message');
+
+    function choice(group,name,onSelect) {
+      const label=document.createElement('label');
+      const radio=document.createElement('input');
+      radio.type='radio';
+      radio.name=group;
+      radio.value=name;
+      radio.onchange=onSelect;
+      label.append(radio,name);
+      document.getElementById(group).append(label);
+      return radio;
+    }
+    const paletteButtons=palettes.map(({name,accent},i)=>{
+      const radio=choice('palettes',name,()=>choose(i));
+      const swatch=document.createElement('span');
+      swatch.className='swatch';
+      radio.after(swatch);
+      radio.parentElement.style.setProperty('--accent',accent);
+      return radio;
+    });
+    const backgroundButtons=Object.keys(backgrounds).map(key=>{
+      const radio=choice('backgrounds',key==='white'?'White':'Black',()=>setBackground(key));
+      radio.parentElement.style.setProperty('--accent','#fff');
+      return radio;
+    });
+    function choose(i){
+      current=(i+palettes.length)%palettes.length;
+      paletteButtons[current].checked=true;
+      render();
+    }
+    function setBackground(key){
+      background=key;
+      backgroundButtons.forEach(button=>button.checked=button.value.toLowerCase()===key);
+      paletteButtons.forEach((button,i)=>button.parentElement.style.setProperty('--ink',palettes[i][key]));
+      choose(current);
+    }
+
+    function half(ctx,letter,slot,r,color) {
+      const direction = letter.toUpperCase();
+      const horizontal = direction==='R' || direction==='L';
+      const edge = slot + Number(direction==='L' || direction==='U');
+      ctx.save();
+      ctx.translate(horizontal ? edge*r : r, horizontal ? r : edge*r);
+      ctx.rotate(angles[direction]);
+      const arc = radius => {
+        ctx.beginPath();
+        ctx.arc(0,0,radius,-Math.PI/2,Math.PI/2);
+      };
+      if (letter===direction) {
+        arc(r);
+        ctx.fillStyle=color;
+        ctx.fill();
+      } else {
+        const rings=Math.max(4,Math.min(16,Math.floor(r/2.2)));
+        const step=r/rings;
+        ctx.lineWidth=step*.62;
+        ctx.strokeStyle=color;
+        for(let i=0;i<rings;i++){
+          arc(r-(i+.31)*step);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function draw(canvas,w,h) {
+      canvas.width=w;
+      canvas.height=h;
+      const ctx=canvas.getContext('2d',{alpha:false});
+      const ink=palettes[current][background];
+      const accent=palettes[current].accent;
+      ctx.fillStyle=backgrounds[background];
+      ctx.fillRect(0,0,w,h);
+      ctx.translate(w/2,h/2);
+      if(h>w) ctx.rotate(Math.PI/2);
+      const cell=Math.min(Math.max(w,h)*.924/8,Math.min(w,h)*.846/4);
+      const r=cell*.493;
+      tiles.forEach((row,y)=>row.forEach((pair,x)=>{
+        ctx.save();
+        ctx.translate((x-3.5)*cell,(y-1.5)*cell);
+        if(pair==='O'){
+          ctx.fillStyle=accent;
+          ctx.beginPath();
+          ctx.arc(0,0,r,0,Math.PI*2);
+          ctx.fill();
+        }else{
+          ctx.translate(-r,-r);
+          const highlighted=(y===1 && x===2)||(y===2 && x===6);
+          for(let slot=0;slot<2;slot++)half(ctx,pair[slot],slot,r,highlighted?accent:ink);
+        }
+        ctx.restore();
+      }));
+    }
+
+    function render(){
+      view.setAttribute('aria-label','Half Circles — '+palettes[current].name+' on '+background);
+      const dpr=Math.min(3,devicePixelRatio);
+      draw(view,Math.round(innerWidth*dpr),Math.round(innerHeight*dpr));
+    }
+    if(innerHeight>innerWidth) size.value='1290x2796';
+    setBackground(background);
+    let frame;
+    window.addEventListener('resize',()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(render);
+    });
+    options.onclick=()=>panel.showModal();
+    document.querySelector('#close').onclick=()=>panel.close();
+    view.onclick=()=>{options.hidden=!options.hidden};
+    panel.onclick=e=>{
+      const b=panel.getBoundingClientRect();
+      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();
+    };
+    save.onclick=async()=>{
+      const output=document.createElement('canvas');
+      const resolution=size.value;
+      const filename='half-circles-'+palettes[current].name.toLowerCase()+'-'+background+'-'+resolution+'.png';
+      save.disabled=size.disabled=true;
+      save.textContent='Rendering…';
+      try {
+        draw(output,...resolution.split('x').map(Number));
+        const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
+        if(!blob)throw new Error('PNG encoding failed');
+        const a=document.createElement('a');
+        a.download=filename;
+        a.href=URL.createObjectURL(blob);
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      }catch(error){
+        console.error(error);
+        message.textContent='Download failed. Try a smaller size.';
+        setTimeout(()=>message.textContent='',5000);
+      }finally{
+        panel.close();
+        output.width=0;
+        save.disabled=size.disabled=false;
+        save.textContent='Download PNG';
+      }
+    };
+    window.addEventListener('keydown',e=>{
+      if(panel.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(e.key==='ArrowLeft')choose(current-1);
+      if(e.key==='ArrowRight')choose(current+1);
+      if(e.key.toLowerCase()==='b')setBackground(background==='black'?'white':'black');
+      if(e.key.toLowerCase()==='s')save.click();
+      if(e.key.toLowerCase()==='h')view.click();
+    });
+  </script>
+</body>
+</html>

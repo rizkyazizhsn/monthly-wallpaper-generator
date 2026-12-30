@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Wild Ridges</title>
+  <style>
+    body {
+      margin: 0;
+      background: #18433f;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    #options {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #19221fc9;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #options:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+    dialog {
+      position: fixed;
+      inset: max(14px, 4.5vh) 4.5vw auto auto;
+      margin: 0;
+      box-sizing: border-box;
+      width: min(336px, 91vw);
+      max-width: none;
+      max-height: 90dvh;
+      padding: 22px;
+      border: 1px solid #fff3;
+      border-radius: 20px;
+      background: #1b1716ed;
+      backdrop-filter: blur(22px);
+      color: #fff9ed;
+      font: 15px "Helvetica Neue", Arial, sans-serif;
+      box-shadow: 0 16px 64px #13090140;
+    }
+
+    dialog::backdrop {
+      background: #13090116;
+    }
+
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h1 {
+      font: bold 24px Helvetica, Arial, sans-serif;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+
+    dialog button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+    }
+
+    #close {
+      background: transparent;
+      color: inherit;
+      font-size: 24px;
+      width: 34px;
+      height: 34px;
+    }
+
+    select,
+    #export {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+    }
+
+    select {
+      color: inherit;
+      color-scheme: dark;
+      background: #ffffff12;
+      border: 1px solid #fff3;
+    }
+
+    option {
+      background: #292423;
+    }
+
+    label:not(.row) {
+      display: block;
+      margin: 20px 0 7px;
+      font-size: 13px;
+      color: #fff9edbb;
+    }
+
+    .row {
+      margin: 18px 0;
+      cursor: pointer;
+    }
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: #ffdec0;
+    }
+
+    #export {
+      color: #221c18;
+      background: #fff3e0;
+      font-weight: 600;
+    }
+
+    #export:hover {
+      background: white;
+    }
+
+    #export:disabled {
+      opacity: .65;
+      cursor: progress;
+    }
+
+    #hint {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #fff9edbd;
+    }
+
+    #message {
+      position: fixed;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      background: #231916ee;
+      border-radius: 18px;
+      padding: 10px 16px;
+      color: white;
+      font: 14px sans-serif;
+      pointer-events: none;
+    }
+
+    #message:empty {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas aria-live="polite"></canvas>
+  <button id="options" aria-haspopup="dialog" aria-label="Wallpaper options" title="Wallpaper options">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <dialog aria-labelledby="heading">
+    <header>
+      <h1 id="heading">Wild Ridges</h1><button id="close" aria-label="Close">×</button>
+    </header>
+    <label for="scene">Landscape</label>
+    <select id="scene"></select>
+    <label for="size">PNG resolution</label>
+    <select id="size">
+      <option value="2560x1664">MacBook Air · 2560 × 1664</option>
+      <option value="3024x1964">MacBook Pro 14″ · 3024 × 1964</option>
+      <option value="3456x2234">MacBook Pro 16″ · 3456 × 2234</option>
+      <option value="1920x1080">Full HD · 1920 × 1080</option>
+      <option value="2560x1440">QHD · 2560 × 1440</option>
+      <option value="3840x2160">4K · 3840 × 2160</option>
+      <option value="1290x2796">Phone · 1290 × 2796</option>
+    </select>
+    <label class="row">Show typography <input type="checkbox" id="type"></label>
+    <button id="export">Download PNG</button>
+    <p id="hint">← → Scene &nbsp; · &nbsp; T Text &nbsp; · &nbsp; S Save</p>
+  </dialog>
+  <div id="message" role="status"></div>
+  <script>
+    const scenes = [
+      {title:'Morning Mist', seed:271, sun:[.65,.248,.061], sky:['#74a7a6','#ffe4bb','#fffbd6'],
+        hills:['#cab99a','#9aab98','#74988b','#487a76','#305e5a','#18433f','#092c2b'], fog:'#f5ebcd'},
+      {title:'Ember Ridge', seed:481, sun:[.36,.31,.091], sky:['#965468','#ffb161','#fff2a8'],
+        hills:['#e7915d','#cf704c','#ab5342','#8d4141','#592f3a','#382739','#211c29'], fog:'#ffd293'},
+      {title:'Moonrise', seed:833, sun:[.58,.224,.045], sky:['#080f30','#7389b7','#fffde3'],
+        hills:['#606f9a','#485b85','#35466f','#1e3358','#13274a','#0b1936','#050d22'], fog:'#a3c0ed'}
+    ];
+    const view = document.querySelector('canvas');
+    const panel = document.querySelector('dialog');
+    const save = document.querySelector('#export');
+    const sceneMenu = document.querySelector('#scene');
+    const size = document.querySelector('#size');
+    const type = document.querySelector('#type');
+    const message = document.querySelector('#message');
+    scenes.forEach(({title},i)=>sceneMenu.add(new Option(title,i)));
+    if (innerWidth < innerHeight) size.value = '1290x2796';
+    let index=0;
+    const pi=Math.PI;
+
+    function disk(c,x,y,r,color) {
+      c.fillStyle=color;
+      c.beginPath();
+      c.arc(x,y,r,0,2*pi);
+      c.fill();
+    }
+
+    function randomSource(seed){
+      return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    }
+
+    // Subdivide a ridge recursively to keep the same landmarks at every resolution.
+    function ridge(scene,layer) {
+      const random=randomSource(scene.seed+layer*197);
+      const heights=new Float32Array(2049);
+      const flip=(layer%2===0)!==(scene===scenes[1]);
+      const base=.41+layer*.094;
+      heights[0]=base-(flip?.14:0);
+      heights[2048]=base-(flip?0:.14);
+      for(let step=2048;step>=2;step/=2){
+        for(let i=0;i<2048;i+=step){
+          const roughness=(layer<3?.115:.075)*Math.pow(step/2048,.76);
+          const offset=step===2048?.08:(random()*2-1)*roughness;
+          heights[i+step/2]=(heights[i]+heights[i+step])/2+offset;
+        }
+      }
+      return heights;
+    }
+
+    function fir(c,x,y,height,random) {
+      c.save();
+      c.translate(x,y);c.scale(height,height);c.rotate((random()-.5)*.08);
+      c.fillRect(-.009,-.85,.018,.94);
+      c.beginPath();
+      for(let side of [-1,1]){
+        c.moveTo(0,-1);
+        for(let j=1;j<=25;j++){
+          const t=j/26, depth=.94*t-1;
+          const reach=side*(.012+t*.16)*(.5+.6*random());
+          c.lineTo(reach*.42,depth-.035);
+          c.lineTo(reach,depth+.05*t);
+          c.lineTo(reach*.72,depth+.02*t);
+          c.lineTo(reach*.82,depth+.063*t);
+          c.lineTo(reach*.27,depth+.028*t);
+        }
+        c.lineTo(0,0);
+      }
+      c.fill();c.restore();
+    }
+
+    function draw(canvas,scene){
+      const c=canvas.getContext('2d',{willReadFrequently:true});
+      const w=canvas.width,h=canvas.height,unit=Math.min(w,h);
+      const rand=randomSource(scene.seed);
+      const [sx,sy,r]=scene.sun;
+      const night=scene===scenes[2];
+      const sky=c.createLinearGradient(0,0,0,h*.47);
+      sky.addColorStop(0,scene.sky[0]);sky.addColorStop(1,scene.sky[1]);
+      c.fillStyle=sky;c.fillRect(0,0,w,h);
+      if(night){
+        for(let i=0;i<520;i++){
+          c.globalAlpha=.12+.74*rand();
+          disk(c,rand()*w,rand()*h*.42,unit*(.0002+.0011*rand()),'#fffef2');
+        }
+        c.globalAlpha=1;
+      }
+      const glow=c.createRadialGradient(w*sx,h*sy,0,w*sx,h*sy,unit*.52);
+      glow.addColorStop(0,scene.sky[2]+(night?'80':'fb'));
+      glow.addColorStop(.35,scene.sky[2]+(night?'22':'65'));
+      glow.addColorStop(1,scene.sky[2]+'00');
+      c.fillStyle=glow;c.fillRect(0,0,w,h);
+      disk(c,w*sx,h*sy,unit*r,scene.sky[2]);
+
+      // Fine streaks of high cloud.
+      for(let i=0;i<72;i++){
+        const x=rand()*w,y=(.12+rand()*.28)*h;
+        c.save();c.translate(x,y);c.scale(w*.22,h*.006);
+        const streak=c.createRadialGradient(0,0,0,0,0,1);
+        streak.addColorStop(0,scene.fog+'20');streak.addColorStop(1,scene.fog+'00');
+        c.fillStyle=streak;c.fillRect(-1,-1,2,2);c.restore();
+      }
+
+      scene.hills.forEach((color,layer)=>{
+        const heights=ridge(scene,layer);
+        c.fillStyle=color;c.beginPath();c.moveTo(0,h);
+        heights.forEach((v,i)=>c.lineTo(i*w/2048,v*h));
+        c.lineTo(w,h);c.fill();
+        if(layer>=2){
+          const maxHeight=unit*[0,0,.009,.019,.043,.096,.24][layer];
+          const spacing=Math.max(w/1100,maxHeight*.083);
+          for(let x=-spacing;x<w+spacing;x+=spacing*(.5+rand())){
+            const z=Math.max(0,Math.min(2048,Math.round(x/w*2048)));
+            const size=maxHeight*(.24+.78*rand())*(.8+.2*Math.sin(z*.028));
+            fir(c,x,(heights[z]+.003)*h,size,rand);
+          }
+        }
+        if(layer<6){
+          const y=(.42+.094*layer)*h;
+          const mist=c.createLinearGradient(0,y-.095*h,0,y+.075*h);
+          mist.addColorStop(0,scene.fog+'00');
+          mist.addColorStop(1,scene.fog+(layer<4?'ad':'74'));
+          c.fillStyle=mist;c.fillRect(0,0,w,h);
+        }
+      });
+
+      if(!night){
+        const bx=sx>.5?.31:.7;
+        for(let i=0;i<7;i++){
+          c.save();
+          c.translate(w*(bx+i*.026),h*(.23-.033*Math.sin(i*.75)+rand()*.026));
+          const scale=unit*(.004+.006*rand());
+          c.scale(scale,scale);c.rotate(rand()*.6-.3);
+          c.fillStyle=scene.hills[6]+'cf';
+          c.fill(new Path2D('M-1 -.34 Q-.28 -.4 0 .05 Q.4 -.47 1 -.3 Q.33 -.29 0 .29 Q-.34 -.16 -1 -.34'));
+          c.restore();
+        }
+      }
+      if(type.checked){
+        c.fillStyle='#fff8e8';c.textAlign='center';
+        c.font='italic '+unit*.094+'px Georgia, serif';
+        c.letterSpacing=-unit*.004+'px';
+        c.fillText(scene.title,w/2,h*.86);
+        c.font=unit*.015+'px Helvetica, Arial, sans-serif';
+        c.letterSpacing=unit*.005+'px';
+        c.fillText('WILD RIDGES   /   0'+(scenes.indexOf(scene)+1),w/2,h*.915);
+      }
+      const pixels=c.getImageData(0,0,w,h);
+      for(let i=0;i<pixels.data.length;i+=4){
+        const texture=(rand()+rand()-1)*14;
+        for(let k=0;k<3;k++)pixels.data[i+k]+=texture;
+      }
+      c.putImageData(pixels,0,0);
+    }
+
+    function render() {
+      const dpr = Math.min(2, devicePixelRatio, 2560 / innerWidth);
+      view.width = Math.round(innerWidth * dpr); view.height = Math.round(innerHeight * dpr);
+      sceneMenu.value = String(index);
+      const scene = scenes[index];
+      document.title = 'Wild Ridges — ' + scene.title;
+      view.setAttribute('aria-label', scene.title + '. Click for the next scene.');
+      draw(view, scene);
+    }
+    function change(step) {
+      if(save.disabled)return;
+      index=(index+step+scenes.length)%scenes.length;
+      render();
+    }
+    view.onclick = () => change(1);
+    document.querySelector('#options').onclick = () => panel.showModal();
+    document.querySelector('#close').onclick = () => panel.close();
+    panel.onclick = e => {
+      if (e.target !== panel) return;
+      const box = panel.getBoundingClientRect();
+      if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) panel.close();
+    };
+    sceneMenu.onchange = () => { index = Number(sceneMenu.value); render() };
+
+    type.onchange = render;
+
+    let noticeTimer;
+    save.onclick = async () => {
+      if (save.disabled) return;
+      const output = document.createElement('canvas');
+      const scene = scenes[index];
+      const resolution = size.value;
+      const variant = type.checked ? 'poster' : 'clean';
+      const filename = 'wild-ridges-' + scene.title.toLowerCase().replace(' ', '-') + '-' + variant + '-' + resolution + '.png';
+      clearTimeout(noticeTimer);
+      message.textContent = '';
+      save.disabled = sceneMenu.disabled = type.disabled = size.disabled = true;
+      save.textContent = 'Rendering…';
+      if (!panel.open) message.textContent = 'Rendering…';
+      try {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        [output.width, output.height] = resolution.split('x').map(Number);
+        draw(output, scene);
+        const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('PNG encoding failed');
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        panel.close();
+        message.textContent = '';
+      } catch (error) {
+        console.error(error);
+        panel.close();
+        message.textContent = 'Export failed. Try a smaller resolution.';
+        noticeTimer = setTimeout(() => message.textContent = '', 5000);
+      } finally {
+        output.width = 0;
+        save.textContent = 'Download PNG';
+        save.disabled = sceneMenu.disabled = type.disabled = size.disabled = false;
+      }
+    };
+    window.addEventListener('keydown', e => {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat || panel.open || save.disabled) return;
+      if (e.key === 'ArrowLeft') change(-1);
+      if (e.key === 'ArrowRight') change(1);
+      if (e.key.toLowerCase() === 't') type.click();
+      if (e.key.toLowerCase() === 's') save.click();
+    });
+    let timer;
+    window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(render, 120) });
+    render();
+  </script>
+</body>
+
+</html>

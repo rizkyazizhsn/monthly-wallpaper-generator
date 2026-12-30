@@ -3,38 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
   <title>Swiss Typography — January 2027</title>
   <style>
     body { margin: 0; background: #f34222; }
     canvas { display: block; width: 100vw; height: 100dvh; object-fit: contain; }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
   </style>
 </head>
 <body>
   <canvas width="2560" height="1664" aria-label="January 2027"></canvas>
-  <script>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <script src="png-export.js"></script>
+<script>
     const canvas = document.querySelector('canvas');
-    const ctx = canvas.getContext('2d');
     const paper = '#f34222', ink = '#151411', white = '#fff8e9';
     const month = new Date(2027, 0, 1);
     const family = '"Helvetica Neue", Helvetica, Arial, sans-serif';
     const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
     const pad = n => String(n).padStart(2, '0');
-    ctx.scale(2, 2);
 
-    function type(value, x, y, size, color = ink, weight = 700, tracking = -.05) {
+
+    function type(ctx, value, x, y, size, color = ink, weight = 700, tracking = -.05) {
       ctx.fillStyle = color;
       ctx.font = weight + ' ' + size + 'px ' + family;
       ctx.letterSpacing = tracking * size + 'px';
       ctx.fillText(value, x, y);
     }
 
-    function rule(x, y, width, height = 1.4) {
+    function rule(ctx, x, y, width, height = 1.4) {
       ctx.fillStyle = ink;
       ctx.fillRect(x, y, width, height);
     }
 
     // Fit the visible glyphs to a fixed block, including the descender in May.
-    function headline(text) {
+    function headline(ctx, text) {
       ctx.save();
       ctx.font = '700 460px ' + family;
       ctx.letterSpacing = '-34px';
@@ -52,47 +79,65 @@
       ctx.fill();
     }
 
-    function render() {
+    function render(output = canvas) {
+      const ctx = output.getContext('2d');
+      const portrait = output.height > output.width;
+      const width = portrait ? 870 : 1280;
+      const height = portrait ? 1630 : 832;
+      const scale = Math.min(output.width / width, output.height / height);
+      ctx.resetTransform();
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, output.width, output.height);
+      ctx.translate((output.width - width * scale)/2, (output.height - height * scale)/2);
+      ctx.scale(scale, scale);
       const year = month.getFullYear(), number = month.getMonth() + 1;
       const name = month.toLocaleString('en-US', { month: 'long' });
       const count = new Date(year, number, 0).getDate();
       const offset = (month.getDay() + 6) % 7;
       document.title = 'Swiss Typography — ' + name + ' ' + year;
       canvas.setAttribute('aria-label', name + ' ' + year);
-      ctx.fillStyle = paper;
-      ctx.fillRect(0, 0, 1280, 832);
-      headline(name.slice(0, 3));
-      rule(46, 458, 1187, 7);
+      if (portrait) {
+        ctx.save();
+        ctx.scale(.68, .68);
+        headline(ctx, name.slice(0, 3));
+        ctx.restore();
+        rule(ctx, 46, 325, 778, 7);
+        type(ctx, year, 36, 505, 188, ink, 700, -.075);
+        type(ctx, name, 46, 595, 72);
+        type(ctx, pad(number) + ' / 12', 46, 717, 36);
+        type(ctx, count + ' days', 690, 717, 36);
 
-      type(year, 39, 565, 115, ink, 700, -.075);
-      type(name, 46, 611, 32);
-      type(pad(number) + ' / 12', 46, 789, 22, ink, 600, -.03);
-      type(count + ' days', 245, 789, 22, ink, 600, -.03);
+      } else {
+        headline(ctx, name.slice(0, 3));
+        rule(ctx, 46, 458, 1187, 7);
 
-      const left = 463, col = 110;
+        type(ctx, year, 39, 565, 115, ink, 700, -.075);
+        type(ctx, name, 46, 611, 32);
+        type(ctx, pad(number) + ' / 12', 46, 789, 22, ink, 600, -.03);
+        type(ctx, count + ' days', 245, 789, 22, ink, 600, -.03);
+
+      }
+      const left = portrait ? 46 : 463, col = 110;
+      const gridTop = portrait ? 878 : 520;
       const rows = Math.ceil((count + offset) / 7);
-      const height = 270 / rows;
+      const rowHeight = (portrait ? 700 : 270) / rows;
       for (let i = 0; i < 7; i++) {
-        type(weekdays[i], left + col*i, 505, 23, i === 6 ? white : ink);
+        type(ctx, weekdays[i], left + col*i, gridTop - (portrait ? 28 : 15), portrait ? 36 : 23, i === 6 ? white : ink);
       }
       for (let row = 0; row < rows; row++) {
-        rule(left, 520 + height*row, 770);
+        rule(ctx, left, gridTop + rowHeight*row, 770);
       }
       for (let d = 1; d <= count; d++) {
         const index = offset + d - 1;
         const day = index % 7;
-        type(pad(d), left + day*col - 1, 520 + height*(Math.floor(index/7) + .79),
-          height*.73, day === 6 ? white : ink);
+        type(ctx, pad(d), left + day*col - 1, gridTop + rowHeight*(Math.floor(index/7) + .79),
+          Math.min(65,rowHeight*.73), day === 6 ? white : ink);
       }
     }
 
-    function save() {
-      const link = document.createElement('a');
-      link.download = 'swiss-' + month.getFullYear() + '-' + pad(month.getMonth()+1) + '.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    }
-
+    const save = setupPngExport(
+      () => 'swiss-' + month.getFullYear() + '-' + pad(month.getMonth()+1), render
+    );
     window.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key.toLowerCase() === 's' && !event.repeat) return save();

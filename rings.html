@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Signal Rings</title>
+  <style>
+    body {
+      margin: 0;
+      background: #030409;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      touch-action: manipulation;
+      cursor: default;
+    }
+
+    #options {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #19221fc9;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #options:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+    dialog {
+      position: fixed;
+      inset: max(14px, 4.5vh) 4.5vw auto auto;
+      margin: 0;
+      box-sizing: border-box;
+      width: min(336px, 91vw);
+      max-width: none;
+      max-height: 90dvh;
+      padding: 22px;
+      border: 1px solid #fff3;
+      border-radius: 20px;
+      background: #1b1716ed;
+      backdrop-filter: blur(22px);
+      color: #fff9ed;
+      font: 15px "Helvetica Neue", Arial, sans-serif;
+      box-shadow: 0 16px 64px #13090140;
+    }
+
+    dialog::backdrop {
+      background: #13090116;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h1 {
+      font: bold 24px Helvetica, Arial, sans-serif;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+
+    dialog button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+    }
+
+    #close {
+      background: transparent;
+      color: inherit;
+      font-size: 24px;
+      width: 34px;
+      height: 34px;
+    }
+
+    select,
+    #export {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+    }
+
+    select {
+      color: inherit;
+      color-scheme: dark;
+      background: #ffffff12;
+      border: 1px solid #fff3;
+    }
+
+    option {
+      background: #292423;
+    }
+
+    label {
+      display: block;
+      margin: 20px 0 7px;
+      font-size: 13px;
+      color: #fff9edbb;
+    }
+
+    #export {
+      margin-top: 18px;
+      color: #221c18;
+      background: #fff3e0;
+      font-weight: 600;
+    }
+
+    #export:hover {
+      background: white;
+    }
+
+    #export:disabled {
+      opacity: .65;
+      cursor: progress;
+    }
+
+    #hint {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #fff9edbd;
+    }
+
+    #message {
+      position: fixed;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      background: #231916ee;
+      border-radius: 18px;
+      padding: 10px 16px;
+      color: white;
+      font: 14px sans-serif;
+      pointer-events: none;
+    }
+
+    #message:empty {
+      display: none;
+    }
+    fieldset { margin:18px 0 0; padding:0; border:0; }
+    legend { padding:0; margin-bottom:8px; font-size:13px; color:#fff9edbb; }
+    #palettes { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+    #palettes label {
+      display:flex; align-items:center; gap:7px; position:relative;
+      margin:0; padding:12px 8px; border-radius:10px; cursor:pointer;
+      color:inherit; background:#08090a; border:1px solid #ffffff26;
+    }
+    #palettes label:hover { border-color:#fff8; }
+    #palettes label:has(:checked) { border-color:var(--accent); }
+    #palettes label:has(:focus-visible) { outline:2px solid white; }
+    #palettes input { position:absolute; opacity:0; }
+    .swatch {
+      width:15px; height:15px; border-radius:50%; margin-right:23px;
+      background:var(--ring); box-shadow:11px 0 var(--accent),22px 0 var(--highlight);
+    }
+    #options[hidden] { display:none; }
+  </style>
+</head>
+
+<body>
+  <canvas aria-label="A grid of charcoal rings with orange and white accents"></canvas>
+  <button id="options" aria-haspopup="dialog" aria-label="Wallpaper options" title="Wallpaper options">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <dialog aria-labelledby="heading">
+    <header>
+      <h1 id="heading">Signal Rings</h1><button id="close" aria-label="Close">×</button>
+    </header>
+    <fieldset>
+      <legend>Color palette</legend>
+      <div id="palettes"></div>
+    </fieldset>
+    <label for="size">PNG resolution</label>
+    <select id="size">
+      <option value="2560x1664">MacBook Air · 2560 × 1664</option>
+      <option value="3024x1964">MacBook Pro 14″ · 3024 × 1964</option>
+      <option value="3456x2234">MacBook Pro 16″ · 3456 × 2234</option>
+      <option value="1920x1080">Full HD · 1920 × 1080</option>
+      <option value="2560x1440">QHD · 2560 × 1440</option>
+      <option value="3840x2160">4K · 3840 × 2160</option>
+      <option value="1290x2796">Phone · 1290 × 2796</option>
+    </select>
+    <button id="export">Download PNG</button>
+    <p id="hint">← → Palette &nbsp; · &nbsp; S Save &nbsp; · &nbsp; H Hide</p>
+  </dialog>
+  <div id="message" role="status"></div>
+  <script>
+    // One-based column and row coordinates in the landscape composition.
+    const accents = new Map([
+      ['5,1','highlight'], ['16,1','solid'], ['17,4','highlight'],
+      ['3,5','solid'], ['15,7','target'], ['2,8','solid'], ['4,9','target']
+    ]);
+    const view = document.querySelector('canvas');
+    const options = document.querySelector('#options');
+    const panel = document.querySelector('dialog');
+    const size = document.querySelector('#size');
+    const save = document.querySelector('#export');
+    const message = document.querySelector('#message');
+
+    const palettes = [
+      {name:'Original', ring:'#38383a', accent:'#fb602e', highlight:'#fffefa'},
+      {name:'Cobalt', ring:'#243963', accent:'#497aff', highlight:'#97eaff'},
+      {name:'Mint', ring:'#23483f', accent:'#33dfab', highlight:'#e0ffac'},
+      {name:'Honey', ring:'#50402e', accent:'#ffb829', highlight:'#fff3cd'},
+      {name:'Orchid', ring:'#423157', accent:'#ad78ff', highlight:'#ffb8e3'},
+      {name:'Cherry', ring:'#522730', accent:'#ff3953', highlight:'#ffd5bf'}
+    ];
+    let current=0;
+    const choices=palettes.map(({name,ring,accent,highlight},i)=>{
+      const label=document.createElement('label');
+      const radio=document.createElement('input');
+      radio.type='radio';
+      radio.name='palette';
+      radio.checked=i===current;
+      radio.onchange=()=>choose(i);
+      const swatch=document.createElement('span');
+      swatch.className='swatch';
+      label.style.setProperty('--ring',ring);
+      label.style.setProperty('--accent',accent);
+      label.style.setProperty('--highlight',highlight);
+      label.append(radio,swatch,name);
+      document.querySelector('#palettes').append(label);
+      return radio;
+    });
+
+    function choose(i){
+      current=(i+palettes.length)%palettes.length;
+      choices[current].checked=true;
+      render();
+    }
+
+    function draw(canvas,w,h) {
+      canvas.width=w;
+      canvas.height=h;
+      const ctx=canvas.getContext('2d',{alpha:false});
+      const black='#020204';
+      const {ring,accent,highlight}=palettes[current];
+      ctx.fillStyle=black;
+      ctx.fillRect(0,0,w,h);
+
+      const long=Math.max(w,h), short=Math.min(w,h);
+      const dx=Math.min(long*.0537,short*.113);
+      const dy=Math.min(short*.092,dx*1.1);
+      const r=Math.min(dx*.393,dy*.417);
+      ctx.save();
+      ctx.translate(w/2,h/2);
+      if(h>w) ctx.rotate(Math.PI/2);
+      for(let row=1;row<=9;row++){
+        for(let col=1;col<=17;col++){
+          const kind=accents.get(col+','+row);
+          const x=(col-9)*dx,y=(row-5)*dy;
+          ctx.fillStyle=kind==='highlight'?highlight:kind?accent:ring;
+          ctx.beginPath();
+          ctx.arc(x,y,r,0,2*Math.PI);
+          ctx.fill();
+          if(kind==='solid') continue;
+          ctx.fillStyle=kind==='target'?highlight:black;
+          ctx.beginPath();
+          ctx.arc(x,y,r*.55,0,2*Math.PI);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function render(){
+      view.setAttribute('aria-label','Signal Rings — '+palettes[current].name+' palette');
+      const dpr=Math.min(3,devicePixelRatio);
+      draw(view,Math.round(innerWidth*dpr),Math.round(innerHeight*dpr));
+    }
+    if(innerHeight>innerWidth) size.value='1290x2796';
+    render();
+    let frame;
+    window.addEventListener('resize',()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(render);
+    });
+    options.onclick=()=>panel.showModal();
+    document.querySelector('#close').onclick=()=>panel.close();
+    view.onclick=()=>{options.hidden=!options.hidden};
+    panel.onclick=e=>{
+      const b=panel.getBoundingClientRect();
+      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();
+    };
+    save.onclick=async()=>{
+      const output=document.createElement('canvas');
+      const resolution=size.value;
+      const paletteName=palettes[current].name.toLowerCase();
+      save.disabled=size.disabled=true;
+      save.textContent='Rendering…';
+      try {
+        draw(output,...resolution.split('x').map(Number));
+        const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
+        if(!blob)throw new Error('PNG encoding failed');
+        const a=document.createElement('a');
+        a.download='signal-rings-'+paletteName+'-'+resolution+'.png';
+        a.href=URL.createObjectURL(blob);
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      }catch(error){
+        console.error(error);
+        message.textContent='Download failed. Try a smaller size.';
+        setTimeout(()=>message.textContent='',5000);
+      }finally{
+        panel.close();
+        output.width=0;
+        save.disabled=size.disabled=false;
+        save.textContent='Download PNG';
+      }
+    };
+    window.addEventListener('keydown',e=>{
+      if(panel.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(e.key==='ArrowLeft')choose(current-1);
+      if(e.key==='ArrowRight')choose(current+1);
+      if(e.key.toLowerCase()==='s')save.click();
+      if(e.key.toLowerCase()==='h')view.click();
+    });
+  </script>
+</body>
+</html>

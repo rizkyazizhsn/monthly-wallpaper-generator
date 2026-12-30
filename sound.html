@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Sound Studies</title>
+  <style>
+    body { margin: 0; background: #101112; }
+    canvas { display: block; width: 100%; height: 100dvh; cursor: pointer; touch-action: manipulation; }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+</style>
+</head>
+<body>
+  <canvas aria-live="polite"></canvas>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <script src="png-export.js"></script>
+<script>
+    const screenCanvas = document.querySelector('canvas');
+      const mono = 'Menlo, Consolas, monospace';
+    const sans = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+    const tau = Math.PI * 2;
+    const bell = (x, center, radius) => Math.exp(-(((x - center) / radius) ** 2));
+
+    // Each layer is a time slice. The displayed frequency is the carrier.
+    const studies = [
+      {
+        name: 'Resonance', hz: 440, note: 'A4', cycles: 3.3,
+        paper: '#101112', ink: '#eeeee6', accent: '#ff572e',
+        wave(x, t, phase) {
+          const envelope = bell(x, .54 - .13*t, .245) + .21*bell(x, .21, .13);
+          return envelope * Math.sin(phase + 2.6*t + 1.1);
+        }
+      },
+      {
+        name: 'Interference', hz: 220, note: 'A3', cycles: 4.6,
+        paper: '#153cca', ink: '#ebf6ff', accent: '#e7ff61',
+        wave(x, t, phase) {
+          const a = Math.sin(phase - 2.9*t);
+          const b = Math.sin(phase*1.48 + 2*t);
+          return .57 * (a + b) * bell(x, .52, .4);
+        }
+      },
+      {
+        name: 'Pulse', hz: 110, note: 'A2', cycles: 6,
+        paper: '#f2eee1', ink: '#212921', accent: '#de3b21',
+        wave(x, t, phase) {
+          const pulse = bell(x,.23,.054) + 1.4*bell(x,.5,.063) + .8*bell(x,.77,.055);
+          return .76 * pulse * Math.cos(phase + 1.5*t);
+        }
+      }
+    ];
+    let current = 0;
+
+    function draw(canvas, index) {
+      const study = studies[index];
+      const { name, hz, note, cycles, paper, ink, accent } = study;
+      const ctx = canvas.getContext('2d');
+      const portrait = canvas.width < canvas.height;
+      const w = portrait ? 620 : 1280;
+      const h = w * canvas.height / canvas.width;
+      const unit = Math.min(1,h/720);
+      const left = w*.04, right = w-left, span = right-left;
+      const top = h*.075, axis = h*.446, band = h*.068;
+      const size = (portrait ? 17 : 14)*unit;
+      ctx.setTransform(canvas.width/w,0,0,canvas.width/w,0,0);
+      ctx.fillStyle = paper;
+      ctx.fillRect(0,0,w,h);
+
+      function line(x,y,u,v,color,width=1) {
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(u,v);
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+      }
+      function text(value,x,y,px,color=ink,font=mono,weight=400,tracking=0,align='left') {
+        ctx.font=weight+' '+px+'px '+font;
+        ctx.letterSpacing=tracking*px+'px';
+        ctx.fillStyle=color;ctx.textAlign=align;
+        ctx.fillText(value,x,y);
+      }
+
+      // Five bars form a small equalizer mark.
+      [12,26,44,30,16].forEach((height,i)=>{
+        const x=left+3+i*8*unit;
+        line(x,top-height*unit/2,x,top+height*unit/2,accent,4*unit);
+      });
+      text('Sound Studies',left+52*unit,top+9*unit,28*unit,ink,sans,500,-.045);
+      if (!portrait) text('WAVEFORM   /   '+note,w*.5,top+5*unit,size);
+      text('0'+(index+1)+' / 0'+studies.length, right-(portrait?90:100)*unit,top+5*unit,size,ink,mono,400,0,'right');
+
+      const ticks = portrait?40:100;
+      const ruler = h*.755;
+      for(let i=0;i<=ticks;i++){
+        const x=left+i/ticks*span;
+        const major = i%10===0;
+        if(major) line(x,h*.164,x,ruler,ink+'19');
+        line(x,ruler,x,ruler-(major?15:i%5===0?9:4)*unit,ink+(major?'ac':'67'));
+      }
+      line(left,axis,right,axis,ink+'42');
+      line(left,ruler,right,ruler,ink+'95');
+      const duration = cycles/hz * 1000;
+      text('0 ms',left,ruler+25*unit,size,ink);
+      text(duration.toFixed(2)+' ms',right,ruler+25*unit,size,ink,mono,400,0,'right');
+
+      // Use the same signal for the fine slices and highlighted probe.
+      const yAt = (x,t) => {
+        const amp = study.wave(x,t,x*cycles*tau);
+        const fade = Math.min(1, x*11, (1-x)*11);
+        return axis + band*t - h*.204*amp*fade;
+      };
+      const layers = portrait ? 60 : 84;
+      const samples = Math.ceil(span*1.35);
+      for (let i=0; i<=layers; i++) {
+        const t = i*2/layers-1;
+        ctx.beginPath();
+        for(let j=0;j<=samples;j++){
+          const x=j/samples;
+          ctx.lineTo(left+x*span,yAt(x,t));
+        }
+        ctx.globalAlpha=.42+.5*(1-Math.abs(t));
+        ctx.lineWidth=(portrait?1.1:.84)*Math.max(.7,unit);
+        ctx.strokeStyle=ink;ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+
+      const fraction=[.5,.68,.5][index], probe=left+fraction*span;
+      const py=yAt(fraction,0);
+      line(probe,h*.164,probe,ruler,accent,1.6);
+      ctx.beginPath();ctx.arc(probe,py,8*unit,0,tau);
+      ctx.fillStyle=accent;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=paper;ctx.stroke();
+      text((duration*fraction).toFixed(2)+' ms',probe+9,ruler+25*unit,size,accent);
+
+      const titleSize = portrait ? Math.min(99,h*.095) : 136*unit;
+      const baseline = portrait ? h*.895 : h*.945;
+      text(name,left-titleSize*.066,baseline,titleSize,ink,sans,500,-.065);
+      const hzSize = portrait ? Math.min(62,h*.052) : 92*unit;
+      text(hz+' Hz',right,h*.945,hzSize,accent,sans,400,-.06,'right');
+      if(portrait) text('WAVEFORM   /   '+note,left,h*.945,size,ink);
+    }
+
+    function render() {
+      const dpr=Math.min(devicePixelRatio,2);
+      screenCanvas.width=Math.round(innerWidth*dpr);
+      screenCanvas.height=Math.round(innerHeight*dpr);
+      const study=studies[current];
+      document.title='Sound Studies — '+study.name;
+      document.body.style.setProperty('--ink',study.ink);
+      document.body.style.setProperty('--paper',study.paper);
+      screenCanvas.setAttribute('aria-label',study.name+', '+study.hz+' Hz. Click for the next study.');
+      draw(screenCanvas,current);
+    }
+
+    function change(step) {
+      current=(current+step+studies.length)%studies.length;
+      render();
+    }
+
+    screenCanvas.onclick=()=>change(1);
+    const download = setupPngExport(
+      () => 'sound-' + studies[current].name.toLowerCase(),
+      output => draw(output,current)
+    );
+    window.addEventListener('keydown',event=>{
+      if(event.altKey||event.metaKey||event.ctrlKey||event.repeat)return;
+      if(event.key==='ArrowLeft')change(-1);
+      if(event.key==='ArrowRight')change(1);
+      if(event.key.toLowerCase()==='s')download();
+    });
+    let frame;
+    window.addEventListener('resize',()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(render);
+    });
+    render();
+  </script>
+</body>
+</html>

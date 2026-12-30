@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Twin Arcs</title>
+  <style>
+    body {
+      margin: 0;
+      background: #040407;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    #options {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #19221fc9;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #options:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+    dialog {
+      position: fixed;
+      inset: max(14px, 4.5vh) 4.5vw auto auto;
+      margin: 0;
+      box-sizing: border-box;
+      width: min(336px, 91vw);
+      max-width: none;
+      max-height: 90dvh;
+      padding: 22px;
+      border: 1px solid #fff3;
+      border-radius: 20px;
+      background: #1b1716ed;
+      backdrop-filter: blur(22px);
+      color: #fff9ed;
+      font: 15px "Helvetica Neue", Arial, sans-serif;
+      box-shadow: 0 16px 64px #13090140;
+    }
+
+    dialog::backdrop {
+      background: #13090116;
+    }
+
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h1 {
+      font: bold 24px Helvetica, Arial, sans-serif;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+
+    dialog button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+    }
+
+    #close {
+      background: transparent;
+      color: inherit;
+      font-size: 24px;
+      width: 34px;
+      height: 34px;
+    }
+
+    select,
+    #export {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+    }
+
+    select {
+      color: inherit;
+      color-scheme: dark;
+      background: #ffffff12;
+      border: 1px solid #fff3;
+    }
+
+    option {
+      background: #292423;
+    }
+
+    label:not(.row) {
+      display: block;
+      margin: 20px 0 7px;
+      font-size: 13px;
+      color: #fff9edbb;
+    }
+
+    .row {
+      margin: 18px 0;
+      cursor: pointer;
+    }
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: #ffdec0;
+    }
+
+    #export {
+      color: #221c18;
+      background: #fff3e0;
+      font-weight: 600;
+    }
+
+    #export:hover {
+      background: white;
+    }
+
+    #export:disabled {
+      opacity: .65;
+      cursor: progress;
+    }
+
+    #hint {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #fff9edbd;
+    }
+
+    #message {
+      position: fixed;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      background: #231916ee;
+      border-radius: 18px;
+      padding: 10px 16px;
+      color: white;
+      font: 14px sans-serif;
+      pointer-events: none;
+    }
+
+    #message:empty {
+      display: none;
+    }
+    #options[hidden] { display:none }
+    #presets,.colors { display:flex; gap:8px; align-items:center; justify-content:space-between }
+    #presets { margin-top:20px }
+    #presets button { width:37px; height:37px; border:1px solid #fff4; border-radius:50% }
+    #presets button[aria-pressed=true] { outline:2px solid white; outline-offset:2px }
+    .colors label { flex:1; margin-bottom:0; cursor:pointer }
+    input[type=color] { display:block; width:100%; height:38px; margin:7px 0; border:1px solid #fff4; background:transparent; border-radius:8px; padding:0; cursor:pointer; overflow:hidden }
+    input::-webkit-color-swatch-wrapper { padding:0 }
+    input::-webkit-color-swatch { border:none }
+    .colors span { font:12px monospace }
+    #swap { color:white; font-size:22px; background:transparent; margin-top:22px }
+    #export { margin-top:18px }
+  </style>
+</head>
+
+<body>
+  <canvas aria-label="Two pairs of sweeping parallel curves"></canvas>
+  <button id="options" aria-haspopup="dialog" aria-label="Wallpaper options" title="Wallpaper options">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <dialog aria-labelledby="heading">
+    <header>
+      <h1 id="heading">Twin Arcs</h1><button id="close" aria-label="Close">×</button>
+    </header>
+    <div id="presets" role="group" aria-label="Color palettes"></div>
+    <div class="colors">
+      <label>Background<input type="color" id="background"><span></span></label>
+      <button id="swap" aria-label="Swap colors" title="Swap colors">⇄</button>
+      <label>Line<input type="color" id="line"><span></span></label>
+    </div>
+    <label for="size">PNG resolution</label>
+    <select id="size">
+      <option value="2560x1664">MacBook Air · 2560 × 1664</option>
+      <option value="3024x1964">MacBook Pro 14″ · 3024 × 1964</option>
+      <option value="3456x2234">MacBook Pro 16″ · 3456 × 2234</option>
+      <option value="1920x1080">Full HD · 1920 × 1080</option>
+      <option value="2560x1440">QHD · 2560 × 1440</option>
+      <option value="3840x2160">4K · 3840 × 2160</option>
+      <option value="1290x2796">Phone · 1290 × 2796</option>
+    </select>
+    <button id="export">Download PNG</button>
+    <p id="hint">← → Palette · H Hide controls · S Save</p>
+  </dialog>
+  <div id="message" role="status"></div>
+  <script>
+    const view=document.querySelector('canvas');
+    const panel=document.querySelector('dialog');
+    const size=document.querySelector('#size');
+    const save=document.querySelector('#export');
+    const message=document.querySelector('#message');
+    const bg=document.querySelector('#background');
+    const line=document.querySelector('#line');
+    const options=document.querySelector('#options');
+    const palettes=[
+      ['Ember','#040407','#ff4926'],
+      ['Ink','#faf7ef','#19213a'],
+      ['Lagoon','#082f35','#80f3cd'],
+      ['Iris','#20142e','#d1aeff'],
+      ['Honey','#361b10','#ffc55a'],
+      ['Cobalt','#153bc2','#f7f8ff']
+    ];
+
+    // The tangent segments extend past the canvas so no line ends are visible.
+    function bend(ctx,x,y,r,start,end){
+      const a=start*Math.PI/180,b=end*Math.PI/180;
+      ctx.moveTo(x+r*Math.cos(a)+1800*Math.sin(a),y+r*Math.sin(a)-1800*Math.cos(a));
+      ctx.arc(x,y,r,a,b);
+      ctx.lineTo(x+r*Math.cos(b)-1800*Math.sin(b),y+r*Math.sin(b)+1800*Math.cos(b));
+    }
+
+    function draw(canvas){
+      const {width:w,height:h}=canvas;
+      const ctx=canvas.getContext('2d',{alpha:false});
+      ctx.save();
+      ctx.fillStyle=bg.value;
+      ctx.fillRect(0,0,w,h);
+      if(h>w){
+        ctx.translate(w,0);
+        ctx.rotate(Math.PI/2);
+      }
+      ctx.scale(Math.max(w,h)/1600,Math.min(w,h)/900);
+      ctx.strokeStyle=line.value;
+      ctx.lineWidth=12;
+      ctx.beginPath();
+      for(const radius of [210,500])bend(ctx,428,212,radius,-60,120);
+      for(const radius of [272,590])bend(ctx,1500,592,radius,65,242);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render(){
+      const dpr=Math.min(3,devicePixelRatio);
+      view.width=Math.round(innerWidth*dpr);
+      view.height=Math.round(innerHeight*dpr);
+      draw(view);
+      for(const field of [bg,line]){
+        field.nextElementSibling.textContent=field.value.toUpperCase();
+      }
+      for(const button of document.querySelectorAll('#presets button')){
+        const [,paper,stroke]=palettes[button.value];
+        button.setAttribute('aria-pressed',paper===bg.value && stroke===line.value);
+      }
+      save.disabled=bg.value===line.value;
+      save.textContent=save.disabled?'Choose two different colors':'Download PNG';
+    }
+
+    function applyPalette(i){
+      [,bg.value,line.value]=palettes[i];
+      render();
+    }
+
+    palettes.forEach(([name,paper,stroke],i)=>{
+      const button=document.createElement('button');
+      button.value=i;
+      button.title=name;
+      button.setAttribute('aria-label',name);
+      button.style.background='linear-gradient(135deg,'+paper+' 43%,'+stroke+' 44% 56%,'+paper+' 57%)';
+      button.onclick=()=>applyPalette(i);
+      document.querySelector('#presets').append(button);
+    });
+    bg.oninput=line.oninput=render;
+    document.querySelector('#swap').onclick=()=>{
+      [bg.value,line.value]=[line.value,bg.value];
+      render();
+    };
+    if(innerWidth<innerHeight)size.value='1290x2796';
+    applyPalette(0);
+    view.onclick=()=>{options.hidden=!options.hidden};
+    options.onclick=()=>panel.showModal();
+    document.querySelector('#close').onclick=()=>panel.close();
+    panel.onclick=e=>{
+      const box=panel.getBoundingClientRect();
+      if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)panel.close();
+    };
+    save.onclick=async()=>{
+      const output=document.createElement('canvas');
+      [output.width,output.height]=size.value.split('x').map(Number);
+      const filename='arcs-'+bg.value.slice(1)+'-'+line.value.slice(1)+'-'+size.value+'.png';
+      save.disabled=true;
+      try{
+        draw(output);
+        const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
+        if(!blob)throw new Error('PNG encoding failed');
+        const a=document.createElement('a');
+        a.download=filename;
+        a.href=URL.createObjectURL(blob);
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      }catch(error){
+        console.error(error);
+        message.textContent='Download failed. Try a smaller size.';
+        setTimeout(()=>message.textContent='',5000);
+      }finally{
+        panel.close();
+        output.width=0;
+        save.disabled=bg.value===line.value;
+      }
+    };
+    window.addEventListener('keydown',e=>{
+      if(panel.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        const current=palettes.findIndex(([,paper,stroke])=>paper===bg.value&&stroke===line.value);
+        applyPalette(current<0?0:(current+palettes.length+(e.key==='ArrowRight'?1:-1))%palettes.length);
+      }
+      if(e.key.toLowerCase()==='s')save.click();
+      if(e.key.toLowerCase()==='h')view.click();
+    });
+    window.addEventListener('resize',render);
+  </script>
+</body>
+</html>

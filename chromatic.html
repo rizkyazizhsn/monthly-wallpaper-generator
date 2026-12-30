@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Chromatic Index — Color Studies</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+
+    #canvas {
+      position: relative;
+      cursor: pointer;
+      touch-action: manipulation;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--shadow);
+      color: white;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .art, .grid-overlay, .content {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-overlay, .content {
+      inset: 5% 3% 4.8% 2.5%;
+      width: auto;
+      height: auto;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 1.65vh .9vw;
+    }
+
+    .grid-overlay {
+      --edge-width: max(1px, .065vw);
+      background:
+        linear-gradient(#fff2, #fff2) right / var(--edge-width) 100% no-repeat,
+        linear-gradient(#fff2, #fff2) left bottom / calc(100% - var(--edge-width)) var(--edge-width) no-repeat,
+        repeating-linear-gradient(to right, #fff2 0 .065vw, transparent .065vw calc(10% - .81vw),
+          #fff2 calc(10% - .81vw) calc(10% - .745vw), transparent calc(10% - .745vw) calc(10% + .09vw)),
+        repeating-linear-gradient(to bottom, #fff2 0 .065vw, transparent .065vw calc(20% - 1.32vh),
+          #fff2 calc(20% - 1.32vh) calc(20% - 1.32vh + .065vw), transparent calc(20% - 1.32vh + .065vw) calc(20% + .33vh));
+      mask-image: linear-gradient(135deg, #0003 30%, #000 78%);
+    }
+
+    .content {
+      font-size: min(.875vw, 1.56vh);
+      line-height: 1.3;
+      letter-spacing: -.045em;
+      font-weight: 300;
+    }
+
+    .series, .edition { opacity: .72; }
+    .edition { grid-column: 3 / 5; }
+
+    .color-name {
+      grid-area: 3 / 1 / 4 / 8;
+      align-self: center;
+      margin-left: -.025em;
+      font-size: min(12.55vw, 22.35vh);
+      line-height: 1;
+      letter-spacing: -.032em;
+      padding-block: .12em;
+      font-weight: 400;
+      transform: translateY(.01em);
+      background: linear-gradient(130deg, #c4c4c4 35%, white 56%, #ddd 62%, white 76%);
+      background-clip: text;
+      color: transparent;
+    }
+
+    .series { grid-column: 1 / 3; }
+    .values, .hue {
+      grid-area: 3 / 8 / 4 / 9;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hue { grid-column: 9 / 11; text-align: right; }
+    #degrees {
+      font-size: min(7.8vw, 12.5vh);
+      line-height: .8;
+      font-weight: 400;
+      letter-spacing: -.055em;
+      padding-right: .025em;
+    }
+    .scale {
+      grid-area: 5 / 1 / 6 / 5;
+      align-self: end;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0;
+      width: 90%;
+    }
+    .scale span { padding-top: .65em; border-top: 3.4vh solid; }
+    .scale span:last-child { text-align: right; }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+    @media (orientation: portrait) {
+      .content { font-size: 2.3vw; }
+      .color-name { grid-column: 1 / 11; font-size: 17vw; }
+      .values { grid-area: 4 / 1 / 5 / 4; }
+      .hue { grid-area: 4 / 8 / 5 / 11; }
+      #degrees { font-size: 12vw; }
+      .scale { grid-column: 1 / 5; width: 100%; font-size: 1.8vw; }
+      .edition { grid-column: 4 / 7; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas">
+    <svg class="art" viewBox="0 0 967 543" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <!-- The same window light falls across the paper and the silver arcs. -->
+        <linearGradient id="daylight" gradientUnits="userSpaceOnUse" x1="353" y1="190" x2="627" y2="574">
+          <stop stop-color="black"/>
+          <stop offset=".06" stop-color="#141414"/>
+          <stop offset=".145" stop-color="white"/>
+          <stop offset=".19" stop-color="white"/>
+          <stop offset=".29" stop-color="#080808"/>
+          <stop offset=".41" stop-color="#cecece"/>
+          <stop offset=".52" stop-color="#080808"/>
+          <stop offset=".68" stop-color="white"/>
+          <stop offset=".81" stop-color="#eee"/>
+          <stop offset=".93" stop-color="#161616"/>
+          <stop offset="1" stop-color="#ddd"/>
+        </linearGradient>
+        <filter id="penumbra" filterUnits="userSpaceOnUse" x="-80" y="-80" width="1127" height="703">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+        <mask id="window" maskUnits="userSpaceOnUse" x="0" y="0" width="967" height="543">
+          <g filter="url(#penumbra)">
+            <rect x="-80" y="-80" width="1127" height="703" fill="url(#daylight)"/>
+            <path opacity=".74" d="M635 -80 H691 L807 623 H739 Z"/>
+            <path opacity=".64" d="M56 220 H105 L186 623 H123 Z"/>
+          </g>
+        </mask>
+        <path id="arcs" d="M410 -1 C550 140 767 191 968 129 L968 13 C854 56 708 55 606 -1 Z
+          M435 426 H569 C571 465 582 508 597 544 H455 Q439 490 435 426"/>
+      </defs>
+      <use href="#arcs" fill="#c6c6c6"/>
+      <g mask="url(#window)">
+        <rect width="967" height="543" fill="var(--light)"/>
+        <use href="#arcs" fill="white"/>
+      </g>
+    </svg>
+    <div class="grid-overlay" aria-hidden="true"></div>
+    <div class="content">
+      <div class="series">Chromatic<br>Index</div>
+      <div class="edition">Color study<br><span id="number"></span></div>
+      <div class="color-name" aria-live="polite" id="name"></div>
+      <div class="values">
+        <div>HEX<br><span id="hex"></span></div>
+        <div>RGB<br><span id="rgb"></span></div>
+      </div>
+      <div class="hue">Hue angle<span id="degrees"></span></div>
+      <div class="scale" id="scale" aria-label="Tonal scale"></div>
+    </div>
+  </div>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <script src="png-export.js"></script>
+<script>
+    const studies = [
+      ['Cobalt', '#2854E8', '#102885', '#4779FF'],
+      ['Vermilion', '#E34234', '#9F1C05', '#FA5C3F'],
+      ['Viridian', '#40826D', '#073D32', '#50A88A'],
+      ['Saffron', '#F4C430', '#9B4905', '#F6B927'],
+      ['Orchid', '#C25ACD', '#581973', '#CB6AC5'],
+      ['Graphite', '#474B50', '#181A1E', '#636971']
+    ];
+    const wallpaper = document.querySelector('#canvas');
+    const pad = n => String(n).padStart(2, '0');
+    let index = 0;
+
+    function show(step) {
+      index = (index + step + studies.length) % studies.length;
+      const [name, hex, shadow, light] = studies[index];
+      const rgb = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+      const [r,g,b] = rgb;
+      const max = Math.max(...rgb), delta = max - Math.min(...rgb);
+      const sector = max === r ? (g-b)/delta : max === g ? 2+(b-r)/delta : 4+(r-g)/delta;
+      const hue = Math.round(sector * 60 + 360) % 360;
+      wallpaper.style.setProperty('--shadow', shadow);
+      wallpaper.style.setProperty('--light', light);
+      document.querySelector('#number').textContent = pad(index+1) + ' / ' + pad(studies.length);
+      document.querySelector('#name').textContent = name;
+      document.querySelector('#hex').textContent = hex;
+      document.querySelector('#rgb').textContent = rgb.join('  /  ');
+      document.querySelector('#degrees').textContent = hue + '°';
+      const scale = document.querySelector('#scale');
+      scale.replaceChildren();
+      for (let i = 0; i < 10; i++) {
+        const swatch = document.createElement('span');
+        const tone = i < 5 ? 'black' : 'white';
+        const amount = Math.abs(i-5) * 18;
+        swatch.style.borderColor = 'color-mix(in srgb, ' + tone + ' ' + amount + '%, ' + hex + ')';
+        swatch.textContent = pad(i+1);
+        scale.append(swatch);
+      }
+    }
+
+    show(0);
+    wallpaper.onclick = () => show(1);
+    window.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'ArrowLeft') show(-1);
+      if (event.key === 'ArrowRight') show(1);
+      if (event.key.toLowerCase() === 's' && !event.repeat) download();
+    });
+
+    async function renderPNG(canvas) {
+      const copy = wallpaper.cloneNode(true);
+      const style = document.createElement('style');
+      style.textContent = document.querySelector('style').textContent;
+      copy.prepend(style);
+      const html = new XMLSerializer().serializeToString(copy);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}">
+        <foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+      const image = new Image();
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      await image.decode();
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png');
+      });
+    }
+
+    const download = setupPngExport(
+      () => 'chromatic-' + studies[index][0].toLowerCase(), renderPNG
+    );
+  </script>
+</body>
+</html>

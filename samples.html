@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <title>January 2027 — Wallpaper studies</title>
 <style>
 *{box-sizing:border-box}
@@ -24,6 +25,26 @@ footer{align-items:center;padding:14px;flex-wrap:wrap}
 footer b{margin-right:auto;font-weight:400}
 footer button{padding:5px}
 @media(max-width:720px){section{grid-template-columns:1fr}footer b{width:100%}}
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
 </style>
 <main>
 <header><h1>Wallpaper studies</h1><small>JANUARY 2027 &nbsp; / &nbsp; 01 — 08</small></header>
@@ -31,9 +52,16 @@ footer button{padding:5px}
 </main>
 <dialog aria-label="Wallpaper preview">
 <canvas width="2560" height="1664"></canvas>
+  <button id="save" title="Download PNG" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
 <footer><b></b><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button>
-<button id="save">Save PNG</button><button id="closePreview">Close ✕</button></footer>
+<button id="closePreview">Close ✕</button></footer>
 </dialog>
+<script src="png-export.js"></script>
 <script>
 const names=['Chromatic Glass','Swiss International','Ambient Light','Liquid Metal','Japanese Minimalism','Analog Film','Orbital','Architectural Forms'];
 const W=1000,H=650, PI=Math.PI, tau=2*PI;
@@ -71,7 +99,7 @@ function grain(strength){
   }
   c.putImageData(pixels,0,0);
 }
-function glass(){
+function glass(artOnly=false){
   rect(linear(50,0,920,600,'#252270','#5965dd','#eca8d8'));
   rect(glow(710,180,440,'#ffc695','#ff8bba','#ff79ad00'));
   rect(glow(470,670,460,'#56e8ff','#7baeff00'));
@@ -83,6 +111,7 @@ function glass(){
     c.fill(p);c.strokeStyle='#ffffff80';c.lineWidth=1.1;c.stroke(p);
   }
   c.restore();
+  if(artOnly)return;
   label('01  /  2027',44,56,17,'white',mono);
   label('January',36,316,134,'white',sans,-9);
   calendar(53,464,38,29,'white','#c9faff');
@@ -100,7 +129,7 @@ function swiss(){
   calendar(443,307,81,59,ink,red);
   for(let i=0;i<6;i++)rect(ink,405,322+i*59,555,1);
 }
-function ambient(){
+function ambient(artOnly=false){
   rect(linear(0,0,960,600,'#846051','#dfa883','#ffdfa8'));
   c.save();c.filter='blur('+c.getTransform().a*14+'px)';
   c.transform(1,-.47,.18,1,-80,120);
@@ -116,11 +145,12 @@ function ambient(){
     }c.restore();
   }c.restore();
   const ink='#42261b';
+  if(artOnly)return;
   label('2027',53,65,20,ink,serif,3);
   label('January',44,304,133,ink,serif,-6);
   calendar(65,436,45,32,ink,'#873d27');
 }
-function metal(){
+function metal(artOnly=false){
   rect(linear(0,0,140,650,'#28282c','#09090b','#17171a'));
   // Project a knotted tube, painting its farthest sections first.
   const points=[];
@@ -141,11 +171,12 @@ function metal(){
     for(const [pos,color] of [[0,'#fafafa'],[.05,'#5b5c60'],[mid-.16,'#111118'],[mid-.03,'#93969d'],[mid,'white'],[mid+.09,'#dadce3'],[.81,'#454751'],[.93,'#111114'],[1,'#dddddf']])g.addColorStop(pos,color);
     rect(g,-1.5,-r,3,r*2);c.restore();
   }
+  if(artOnly)return;
   label('JAN',36,159,143,'white',sans,-9,700);
   label('2027    /    01',44,203,19,'#c7c7c9',mono);
   calendar(53,446,39,31,'white','#aaa');
 }
-function japan(){
+function japan(artOnly=false){
   rect('#eee8d9');disc(676,254,177,'#bc3e26');
   for(let j=0;j<4;j++){
     c.beginPath();c.moveTo(0,H);
@@ -156,13 +187,14 @@ function japan(){
     }
     c.lineTo(W,H);c.fillStyle=['#b1a999','#878a7d','#4a5750','#242f2e'][j];c.fill();
   }
+  if(artOnly)return;
   label('January',51,103,63,'#252823',serif,-3);
   label('2 0 2 7',55,139,15,'#252823',serif,2);
   calendar(65,205,34,25,'#252823','#a53822');
   label('一',932,79,29,'#302d25',serif);label('月',932,117,29,'#302d25',serif);
   rect('#b93b26',936,135,21,24);label('01',938,152,14,'white',mono);
 }
-function film(){
+function film(artOnly=false){
   rect(linear(0,0,0,410,'#314e58','#70919a','#efbc91','#ffd689'));
   rect(glow(767,335,260,'#ffae6688','#ffa05000'));
   disc(766,323,34,'#fff4c4');
@@ -185,12 +217,13 @@ function film(){
   }
   shape('M0 389 Q110 415 254 472 L530 522 L1000 603 V650 H0Z','#122629');
   rect(linear(0,0,105,0,'#ff462595','#ff752818','#ff380000'));
+  if(artOnly)return;
   label('JANUARY',497,169,81,'#fff4d9',serif,6,400,'center');
   label('—  2027  —',500,211,16,'#fff4d9',mono,3,400,'center');
   label('01 / 31    •    ISO 400',39,613,14,'#ffbc68',mono,1);
   calendar(773,494,31,23,'#fff9df');
 }
-function orbital(){
+function orbital(artOnly=false){
   rect('#080b18');
   for(let i=0;i<1200;i++)disc(random()*1000,random()*650,random()*.84,'#ffffff68');
   rect(glow(622,192,373,'#ffffed','#719ded','#21439077','#19348300'));
@@ -202,11 +235,12 @@ function orbital(){
   c.beginPath();c.ellipse(0,0,583,91,0,-.4,3.98);
   c.strokeStyle='#bfdcffaa';c.lineWidth=.85;c.stroke();
   disc(-463,55,7,'#f9f6ea');c.restore();
+  if(artOnly)return;
   label('01    /    2027',48,62,17,'#cfddff',mono,1);
   label('January',39,282,107,'#f2f6ff',sans,-6,300);
   calendar(60,446,39,30,'#eff6ff','#95bcfe');
 }
-function architecture(){
+function architecture(artOnly=false){
   rect(linear(0,0,0,650,'#467686','#b4c5b9'));
   shape('M0 0 H404 V650 H0Z','#f4caa0');
   shape('M404 0 L530 112 V650 H404Z','#8a4f36');
@@ -220,16 +254,56 @@ function architecture(){
     shape('M'+x+' '+y+'h400l-32 11h-417Z','#ffd3a3');
     rect('#b06340',x-49,y+11,650,16);
   }
+  if(artOnly)return;
   label('01',32,215,174,'#442b20',sans,-11,600);
   label('January 2027',44,266,43,'#442b20',sans,-2);
   calendar(61,430,44,33,'#442b20','#a54c2d');
 }
 const designs=[glass,swiss,ambient,metal,japan,film,orbital,architecture];
+// Reframe the artwork before adding the calendar, keeping type and circles round.
+function portraitStudy(index){
+  const height=c.canvas.height/c.canvas.width*500;
+  const scale=c.canvas.width/500;
+  c.setTransform(scale,0,0,scale,0,0);
+  const pale=[1,4,7].includes(index);
+  const ink=pale?'#211d18':'#fff8ec';
+  const accent=pale?'#ab341d':'#f9bf8e';
+  const paper=['#31268b','#f2f0e8','#71482e','#0b0b0f','#eee8d9','#172e32','#080b18','#f4caa0'][index];
+  rect(paper,0,0,500,height);
+  if(index===1){
+    label('01',20,425,415,'#ea3819',sans,-36,700);
+  }else{
+    // Crop a square around each scene's focal point.
+    c.save();
+    c.beginPath();c.rect(0,0,500,590);c.clip();
+    c.translate(-[500,0,465,432,429,476,485,499][index],0);
+    designs[index](true);
+    c.restore();
+    rect(linear(0,480,0,590,paper+'00',paper),0,480,500,110);
+  }
+  label('January',24,678,111,ink,[2,4,5].includes(index)?serif:sans,-6,index===1?700:400);
+  label('2 0 2 7',31,722,19,ink,mono);
+  rect(ink,32,753,436,1.5);
+  calendar(54,797,65,44,ink,accent);
+}
 function draw(canvas,index){
   seed=2027;
   c=canvas.getContext('2d');
-  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
-  designs[index]();
+  if(canvas.height>canvas.width){
+    portraitStudy(index);
+  }else{
+    const scale=canvas.height/H;
+    const margin=(canvas.width-W*scale)/2;
+    c.setTransform(scale,0,0,scale,margin,0);
+    designs[index]();
+    // Extend the background into the extra horizontal area on wide displays.
+    if(margin>1){
+      c.resetTransform();
+      const m=Math.ceil(margin), height=canvas.height;
+      c.drawImage(canvas,m+1,0,1,height,0,0,m,height);
+      c.drawImage(canvas,canvas.width-m-2,0,1,height,canvas.width-m,0,m,height);
+    }
+  }
   grain([6,5,20,8,26,39,8,24][index]);
 }
 const section=document.querySelector('section'),dialog=document.querySelector('dialog');
@@ -251,11 +325,10 @@ names.forEach((name,i)=>{
 document.querySelector('#prev').onclick=()=>openDesign(active-1);
 document.querySelector('#next').onclick=()=>openDesign(active+1);
 document.querySelector('#closePreview').onclick=()=>dialog.close();
-document.querySelector('#save').onclick=()=>{
-  const a=document.createElement('a');
-  a.download=names[active].toLowerCase().replaceAll(' ','-')+'-2027-01.png';
-  a.href=preview.toDataURL();a.click();
-};
+setupPngExport(
+  () => names[active].toLowerCase().replaceAll(' ','-')+'-2027-01',
+  output => draw(output,active)
+);
 window.addEventListener('keydown',e=>{
   if(!dialog.open)return;
   if(e.key==='ArrowLeft')openDesign(active-1);

@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <title>Retro Geometric</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f1e5ca;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    #options {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #19221fc9;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #options:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+    dialog {
+      position: fixed;
+      inset: max(14px, 4.5vh) 4.5vw auto auto;
+      margin: 0;
+      box-sizing: border-box;
+      width: min(336px, 91vw);
+      max-width: none;
+      max-height: 90dvh;
+      padding: 22px;
+      border: 1px solid #fff3;
+      border-radius: 20px;
+      background: #1b1716ed;
+      backdrop-filter: blur(22px);
+      color: #fff9ed;
+      font: 15px "Helvetica Neue", Arial, sans-serif;
+      box-shadow: 0 16px 64px #13090140;
+    }
+
+    dialog::backdrop {
+      background: #13090116;
+    }
+
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h1 {
+      font: bold 24px Helvetica, Arial, sans-serif;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+
+    dialog button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+    }
+
+    #close {
+      background: transparent;
+      color: inherit;
+      font-size: 24px;
+      width: 34px;
+      height: 34px;
+    }
+
+    select,
+    #export {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+    }
+
+    select {
+      color: inherit;
+      color-scheme: dark;
+      background: #ffffff12;
+      border: 1px solid #fff3;
+    }
+
+    option {
+      background: #292423;
+    }
+
+    label:not(.row) {
+      display: block;
+      margin: 20px 0 7px;
+      font-size: 13px;
+      color: #fff9edbb;
+    }
+
+    .row {
+      margin: 18px 0;
+      cursor: pointer;
+    }
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: #ffdec0;
+    }
+
+    #export {
+      color: #221c18;
+      background: #fff3e0;
+      font-weight: 600;
+    }
+
+    #export:hover {
+      background: white;
+    }
+
+    #export:disabled {
+      opacity: .65;
+      cursor: progress;
+    }
+
+    #hint {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #fff9edbd;
+    }
+
+    #message {
+      position: fixed;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      background: #231916ee;
+      border-radius: 18px;
+      padding: 10px 16px;
+      color: white;
+      font: 14px sans-serif;
+      pointer-events: none;
+    }
+
+    #message:empty {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas aria-live="polite"></canvas>
+  <button id="options" aria-haspopup="dialog" aria-label="Wallpaper options" title="Wallpaper options">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <dialog aria-labelledby="heading">
+    <header>
+      <h1 id="heading">Retro Geometric</h1><button id="close" aria-label="Close">×</button>
+    </header>
+    <label for="scene">Design</label>
+    <select id="scene"></select>
+    <label for="size">PNG resolution</label>
+    <select id="size">
+      <option value="2560x1664">MacBook Air · 2560 × 1664</option>
+      <option value="3024x1964">MacBook Pro 14″ · 3024 × 1964</option>
+      <option value="3456x2234">MacBook Pro 16″ · 3456 × 2234</option>
+      <option value="1920x1080">Full HD · 1920 × 1080</option>
+      <option value="2560x1440">QHD · 2560 × 1440</option>
+      <option value="3840x2160">4K · 3840 × 2160</option>
+      <option value="1290x2796">Phone · 1290 × 2796</option>
+    </select>
+    <label class="row">Show typography <input type="checkbox" id="type" checked></label>
+    <button id="export">Download PNG</button>
+    <p id="hint">← → Scene &nbsp; · &nbsp; T Text &nbsp; · &nbsp; S Save</p>
+  </dialog>
+  <div id="message" role="status"></div>
+  <script>
+    const scenes = [
+      { title: 'Relay', motif: 'Continuous bands', paper: '#f1e5ca', ink: '#202e30',
+        palette: ['#222f31','#256259','#d49d28','#ee7127','#d54524','#862c26'] },
+      { title: 'Orbit', motif: 'Radial symmetry', paper: '#172b39', ink: '#f8e8c7',
+        palette: ['#ed5631','#ed9137','#efbf55','#f8e8c7','#72b2a2','#328386'] },
+      { title: 'Tempo', motif: 'Modular rhythm', paper: '#f3e6c8', ink: '#242421',
+        palette: ['#d53a21','#ed7c24','#f0b634','#377469','#222e32','#736198'] }
+    ];
+    const view = document.querySelector('canvas');
+    const panel = document.querySelector('dialog');
+    const save = document.querySelector('#export');
+    const sceneMenu = document.querySelector('#scene');
+    const size = document.querySelector('#size');
+    const type = document.querySelector('#type');
+    const message = document.querySelector('#message');
+    scenes.forEach(({title},i)=>sceneMenu.add(new Option(title,i)));
+    if (innerWidth < innerHeight) size.value = '1290x2796';
+    let index=0;
+    const pi=Math.PI;
+
+    function disk(c,x,y,r,color) {
+      c.fillStyle=color;
+      c.beginPath();
+      c.arc(x,y,r,0,2*pi);
+      c.fill();
+    }
+
+    function relay(c,{palette,paper}) {
+      // The two quarter circles share a vertical tangent for every stripe.
+      palette.forEach((color,i)=>{
+        const r=270-i*46;
+        c.strokeStyle=color;
+        c.lineWidth=42;
+        c.beginPath();
+        c.moveTo(-1500,370+r);
+        c.arc(510,370,r,pi/2,0,true);
+        c.arc(855,370,345-r,pi,1.5*pi);
+        c.lineTo(2800,25+r);
+        c.stroke();
+      });
+      disk(c,994,515,160,palette[4]);
+      c.fillStyle=paper;
+      for(let j=0;j<12;j++) c.fillRect(829,489+j*16,330,2+j*.95);
+    }
+
+    function orbit(c,{palette,paper}) {
+      c.save();
+      c.translate(858,393);
+      c.rotate(-pi/5);
+      for(let i=0;i<6;i++) {
+        const radius=337-43*i;
+        for(let side=0;side<2;side++) {
+          c.beginPath();
+          c.arc(0,0,radius,pi*side+.014,pi*(side+1)-.014);
+          c.strokeStyle=palette[side?5-i:i];c.lineWidth=36;c.stroke();
+        }
+      }
+      disk(c,0,0,86,palette[3]);
+      disk(c,30,-13,57,paper);
+      disk(c,-48,10,18,palette[0]);
+      for(const d of [-1,1]) {
+        disk(c,d*398,0,24,palette[d>0?0:3]);
+        c.fillStyle=palette[3];
+        c.fillRect(d>0?435:-535,-1,100,2);
+      }
+      c.restore();
+    }
+
+    function tempo(c,{palette,paper}) {
+      const side=161;
+      const tiles=[
+        [0,1,2,0],[3,0,4,2],[2,3,1,3],[1,4,0,1],
+        [2,0,3,1],[1,2,4,3],[0,5,2,2],[3,1,4,0],
+        [3,2,0,1],[0,4,1,3],[1,0,5,1],[2,4,3,0],
+        [1,3,2,1],[2,5,4,1],[3,0,1,2],[0,2,0,0]
+      ];
+      tiles.forEach(([rotation,a,b,motif],i)=>{
+        c.save();
+        c.translate(625+(i%4)*side,349+(Math.floor(i/4)-1.5)*side);
+        c.rotate(rotation*pi/2);
+        c.translate(-side/2,-side/2);
+        c.beginPath();c.rect(0,0,side,side);c.clip();
+        c.fillStyle=palette[a];c.fillRect(0,0,side,side);
+        if(motif===0){
+          disk(c,0,0,side,palette[b]);
+          disk(c,0,0,side*.5,paper);
+        }else if(motif===1){
+          for(let j=0;j<6;j++)disk(c,0,0,side*(1-j/6),j%2?palette[a]:palette[b]);
+        }else if(motif===2){
+          disk(c,side/2,side/2,side/2,paper);
+          disk(c,side/2,side/2,side*.27,palette[b]);
+        }else{
+          for(let j=0;j<2;j++)disk(c,j*side,side/2,side/2,j?paper:palette[b]);
+        }
+        c.restore();
+      });
+    }
+
+    function lettering(c,scene,w,h,portrait) {
+      const {ink,palette,title,motif}=scene;
+      const number='0'+(scenes.indexOf(scene)+1);
+      const margin=portrait?34:54;
+      const font='"Helvetica Neue", Helvetica, Arial, sans-serif';
+      function text(value,x,y,size,weight=500,tracking=-.03,align='left'){
+        c.fillStyle=ink;c.textAlign=align;c.font=weight+' '+size+'px '+font;
+        c.letterSpacing=(size*tracking)+'px';c.fillText(value,x,y);
+      }
+      const top=portrait?62:66;
+      const bottom=h-(portrait?46:50);
+      c.fillStyle=ink;
+      for(let i=0;i<3;i++)disk(c,margin+9+i*18,top-7,8.5,ink);
+      text('Retro Geometric',margin+66,top,21,600);
+      const titleSize=portrait?130:Math.min(161,h*.21);
+      text(title,margin-titleSize*.068,top+titleSize*.98,titleSize,700,-.058);
+      if(!portrait)text(motif,margin+1,top+titleSize*1.34,22);
+      c.fillStyle=ink;c.fillRect(margin,bottom-36,w-margin*2,1.6);
+      text('Form Studies',margin,bottom,19,600);
+      text(number+' / 03',w-margin,bottom,19,600,-.02,'right');
+      palette.forEach((color,i)=>{
+        c.fillStyle=color;
+        c.fillRect(w/2+(i-3)*25,bottom-16,25,16);
+      });
+    }
+
+    function draw(canvas,scene){
+      const c=canvas.getContext('2d');
+      const {width,height}=canvas;
+      const portrait=width<height;
+      const w=portrait?620:1280,h=w*height/width;
+      c.setTransform(width/w,0,0,width/w,0,0);
+      c.fillStyle=scene.paper;c.fillRect(0,0,w,h);
+      c.save();
+      const variant=scenes.indexOf(scene);
+      if(portrait){
+        if(type.checked){
+          c.beginPath();
+          c.rect(0,240,w,h-350);
+          c.clip();
+        }
+        const available=h-(type.checked?330:40);
+        const factor=Math.min(w/840,available/(variant===0?990:865));
+        c.translate(w/2,h/2+(type.checked?73:0));
+        c.scale(factor,factor);
+        if(variant===0)c.rotate(pi/2);
+        c.translate(-[770,858,866][variant],-[352,393,349][variant]);
+      }else{
+        const factor=Math.min(1,h/832)*(variant===1?.93:1);
+        const anchor=variant===0?770:866;
+        c.translate(anchor,h*.453);
+        c.scale(factor,factor);
+        c.translate(-anchor,-377);
+      }
+      [relay,orbit,tempo][variant](c,scene);
+      c.restore();
+      if(type.checked)lettering(c,scene,w,h,portrait);
+      // Add a fine, repeatable paper grain at the final output resolution.
+      const pixels=c.getImageData(0,0,width,height);
+      const data=pixels.data;
+      let seed=912;
+      function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+      for(let i=0;i<data.length;i+=4){
+        const grain=(random()+random()-1)*24;
+        data[i]+=grain;data[i+1]+=grain;data[i+2]+=grain;
+      }
+      c.putImageData(pixels,0,0);
+    }
+
+    function render() {
+      const dpr = Math.min(2, devicePixelRatio, 2560 / innerWidth);
+      view.width = Math.round(innerWidth * dpr); view.height = Math.round(innerHeight * dpr);
+      sceneMenu.value = String(index);
+      const scene = scenes[index];
+      document.title = 'Retro Geometric — ' + scene.title;
+      view.setAttribute('aria-label', scene.title + '. Click for the next scene.');
+      draw(view, scene);
+    }
+    function change(step) { index = (index + scenes.length + step) % scenes.length; render() }
+    view.onclick = () => change(1);
+    document.querySelector('#options').onclick = () => panel.showModal();
+    document.querySelector('#close').onclick = () => panel.close();
+    panel.onclick = e => {
+      if (e.target !== panel) return;
+      const box = panel.getBoundingClientRect();
+      if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) panel.close();
+    };
+    sceneMenu.onchange = () => { index = Number(sceneMenu.value); render() };
+
+    type.onchange = render;
+
+    let noticeTimer;
+    save.onclick = async () => {
+      if (save.disabled) return;
+      const output = document.createElement('canvas');
+      const scene = scenes[index];
+      const resolution = size.value;
+      const variant = type.checked ? 'poster' : 'clean';
+      const filename = 'retro-' + scene.title.toLowerCase().replace(' ', '-') + '-' + variant + '-' + resolution + '.png';
+      clearTimeout(noticeTimer);
+      message.textContent = '';
+      save.disabled = sceneMenu.disabled = type.disabled = size.disabled = true;
+      save.textContent = 'Rendering…';
+      if (!panel.open) message.textContent = 'Rendering…';
+      try {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        [output.width, output.height] = resolution.split('x').map(Number);
+        draw(output, scene);
+        const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('PNG encoding failed');
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        panel.close();
+        message.textContent = '';
+      } catch (error) {
+        console.error(error);
+        panel.close();
+        message.textContent = 'Export failed. Try a smaller resolution.';
+        noticeTimer = setTimeout(() => message.textContent = '', 5000);
+      } finally {
+        output.width = 0;
+        save.textContent = 'Download PNG';
+        save.disabled = sceneMenu.disabled = type.disabled = size.disabled = false;
+      }
+    };
+    window.addEventListener('keydown', e => {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat || panel.open || save.disabled) return;
+      if (e.key === 'ArrowLeft') change(-1);
+      if (e.key === 'ArrowRight') change(1);
+      if (e.key.toLowerCase() === 't') type.click();
+      if (e.key.toLowerCase() === 's') save.click();
+    });
+    let timer;
+    window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(render, 120) });
+    render();
+  </script>
+</body>
+
+</html>
