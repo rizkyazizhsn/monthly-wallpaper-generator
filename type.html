@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <link rel="stylesheet" href="gallery-link.css">
+  <title>Sunlit Type</title>
+  <style>
+    body { margin: 0; background: #ebd3af; }
+    canvas { display: block; width: 100%; height: 100dvh; cursor: pointer; touch-action: manipulation; }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+</style>
+</head>
+<body>
+  <canvas aria-live="polite" title="Click or use arrow keys to change word"></canvas>
+  <a class="gallery-link" href="index.html" aria-label="Back to gallery" title="Back to gallery">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 12H4m7-7-7 7 7 7"/>
+    </svg>
+  </a>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <script src="png-export.js"></script>
+<script>
+    const canvas = document.querySelector('canvas');
+    const words = ['FOCUSED', 'AMORE', 'DREAM', 'CREATE', 'SOUL', 'CHILL'];
+    let current = 0;
+
+    // Draw the caps and joints in fixed units. Only the stems stretch with the screen.
+    function letter(char, h) {
+      const m = Math.round(h * .47);
+      const b = h - 50;
+      const foot = h - 43;
+      const eye = 'M46 43H54V' + (m-22) + 'H46Z';
+      const cap = 'M0 50Q0 0 50 0T100 50';
+      const base = `V${b}Q100 ${h} 50 ${h}T0 ${b}`;
+      const paths = {
+        F: [76, `M0 0H76V43H46V${m-22}H70V${m+21}H46V${h}H0Z`],
+        E: [76, `M0 0H76V43H46V${m-22}H70V${m+21}H46V${foot}H76V${h}H0Z`],
+        H: [100, `M0 0H46V${m-22}H54V0H100V${h}H54V${m+21}H46V${h}H0Z`],
+        I: [46, `M0 0H46V${h}H0Z`],
+        L: [76, `M0 0H46V${foot}H76V${h}H0Z`],
+        O: [100, `${cap}${base}Z M46 43H54V${foot}H46Z`],
+        U: [100, `M0 0H46V${foot}H54V0H100${base}Z`],
+        C: [100, `${cap}V${m-19}H54V43H46V${foot}H54V${m+24}H100${base}Z`],
+        D: [100, `M0 0H50Q100 0 100 50V${b}Q100 ${h} 50 ${h}H0Z M46 43H54V${foot}H46Z`],
+        S: [100, `${cap}V${m-35}H54V43H46V${m-22}H59Q100 ${m-22} 100 ${m+21}${base}V${m+34}H46V${foot}H54V${m+21}H41Q0 ${m+21} 0 ${m-22}Z`],
+        A: [100, `${cap}V${h}H54V${m+21}H46V${h}H0Z ${eye}`],
+        R: [100, `M0 0H60Q100 0 100 40V${m-32}Q100 ${m-5} 77 ${m}Q100 ${m+5} 100 ${m+32}V${h}H54V${m+21}H46V${h}H0Z ${eye}`],
+        M: [146, `M0 0H112Q146 0 146 35V${h}H104V43H96V${h}H50V43H42V${h}H0Z`],
+        T: [92, `M0 0H92V43H69V${h}H23V43H0Z`]
+      };
+      return paths[char];
+    }
+
+    // Seeded paper grain keeps repeated exports consistent.
+    const paper = document.createElement('canvas');
+    paper.width = paper.height = 384;
+    const ink = paper.getContext('2d');
+    const grain = ink.createImageData(384,384);
+    let seed = 32;
+    for (let i=0;i<grain.data.length;i+=4) {
+      seed = (Math.imul(1664525,seed)+1013904223) >>> 0;
+      grain.data.fill(seed & 0x80000000 ? 255 : 0,i,i+3);
+      grain.data[i+3] = (seed >>> 24) & 15;
+    }
+    ink.putImageData(grain,0,0);
+
+    function paint(target) {
+      const {width:w, height:h} = target;
+      const ctx = target.getContext('2d');
+      const chars = [...words[current]];
+      const gap = 5;
+      const units = chars.reduce((sum,ch) => sum + letter(ch,400)[0] + gap, -gap);
+      const sx = w * .885 / units;
+      const sy = Math.min(sx, h * .88 / 280);
+      const height = h * .88 / sy;
+      ctx.fillStyle = '#f5dfbc';
+      ctx.fillRect(0,0,w,h);
+      ctx.save();
+      ctx.translate(w * .0575,h * .06);
+      ctx.scale(sx,sy);
+      ctx.fillStyle = '#c42814';
+      for (const char of chars) {
+        const [width,path] = letter(char,height);
+        ctx.fill(new Path2D(path),'evenodd');
+        ctx.translate(width + gap,0);
+      }
+      ctx.restore();
+
+      // A warm patch of sunlight interrupted by thin shadows from the window.
+      const diagonal = 2*w*h/(w*w+h*h);
+      const stops = [
+        [0,0],[.46,0],[.485,.92],[.566,.97],[.574,.21],[.584,.2],
+        [.592,.95],[.615,.96],[.621,.55],[.627,.98],[.78,1],
+        [.793,.18],[.804,.94],[.89,.88],[.91,.06],[.97,.02],
+        [.985,.8],[1,.76],[1.025,.02],[1.08,.04],[1.09,.54],[1.1,0]
+      ];
+      function shade(mode, color, strength, inverse) {
+        const g = ctx.createLinearGradient(0,0,h*diagonal,w*diagonal);
+        for(const [at,value] of stops) g.addColorStop(at*.73,`rgba(${color},${strength*(inverse?1-value:value)})`);
+        ctx.globalCompositeOperation = mode;
+        ctx.fillStyle = g;
+        ctx.fillRect(0,0,w,h);
+      }
+      shade('multiply','82,30,26',.43,true);
+      shade('screen','255,103,32',.48,false);
+      const glow = ctx.createRadialGradient(w*.57,h*.46,0,w*.57,h*.46,Math.max(w,h)*.62);
+      glow.addColorStop(0,'#ff86282b');
+      glow.addColorStop(.65,'#ff802000');
+      glow.addColorStop(1,'#ff802000');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0,0,w,h);
+      ctx.globalCompositeOperation = 'source-over';
+      const edge = ctx.createRadialGradient(w*.48,h*.5,0,w*.48,h*.5,Math.hypot(w,h)*.55);
+      edge.addColorStop(.38,'#42140a00');
+      edge.addColorStop(1,'#42140a42');
+      ctx.fillStyle = edge;
+      ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = ctx.createPattern(paper,'repeat');
+      ctx.fillRect(0,0,w,h);
+    }
+
+    function render() {
+      const ratio = Math.min(devicePixelRatio,2);
+      canvas.width = Math.round(innerWidth*ratio);
+      canvas.height = Math.round(innerHeight*ratio);
+      canvas.setAttribute('aria-label', words[current] + ' — click for next word');
+      paint(canvas);
+    }
+    function change(step) {
+      current = (current + step + words.length) % words.length;
+      render();
+    }
+    const download = setupPngExport(() => 'sunlit-' + words[current].toLowerCase(), paint);
+    canvas.onclick = () => change(1);
+    addEventListener('keydown', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowLeft') change(-1);
+      if (event.key === 'ArrowRight') change(1);
+      if (event.key.toLowerCase() === 's') download();
+    });
+    addEventListener('resize',render);
+    render();
+  </script>
+</body>
+</html>
