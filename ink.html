@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <link rel="stylesheet" href="gallery-link.css">
+  <link rel="stylesheet" href="device-preview.css">
+  <script src="device-preview.js"></script>
+  <title>Ink Forms</title>
+  <style>
+    body[data-preview] > canvas { box-shadow: none; }
+    body { margin: 0; background: #f7f4eb; }
+    canvas { display: block; width: 100%; height: 100dvh; cursor: pointer; touch-action: manipulation; }
+    #save {
+      position: fixed;
+      top: max(14px, 4.5vh);
+      right: 4.5vw;
+      width: 42px;
+      height: 42px;
+      color: #fff9ed;
+      background: #17191caa;
+      border: 1px solid #fff9ed99;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    #save:is(:hover, :focus-visible) {
+      color: #29211e;
+      background: #fff9ed;
+    }
+
+</style>
+</head>
+<body>
+  <canvas aria-live="polite" title="Click or use arrow keys to change palette"></canvas>
+  <a class="gallery-link" href="index.html" aria-label="Back to gallery" title="Back to gallery">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 12H4m7-7-7 7 7 7"/>
+    </svg>
+  </a>
+  <button id="save" title="Download PNG (S)" aria-label="Download PNG">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    </svg>
+  </button>
+  <script src="png-export.js"></script>
+<script>
+    const canvas = document.querySelector('canvas');
+    const palettes = [
+      ['Charcoal', '#f7f4eb', '#111216'],
+      ['Reverse', '#121316', '#f7f4eb'],
+      ['Ultramarine', '#f2efe1', '#1937a2'],
+      ['Brick', '#f8e8cf', '#ac3220'],
+      ['Forest', '#e9ead9', '#193f32']
+    ];
+    let current = 0;
+
+    // A single portrait composition. Each contour leaves a narrow paper channel.
+    const contours = [
+      'M12 22 Q12 9 24 9 C37 8 39 11 39 26 C39 56 42 66 66 65 L98 65 C111 65 115 68 115 79 C115 92 108 92 85 92 L28 90 Q11 90 11 74 Z',
+      'M45 31 C45 11 49 9 66 9 Q95 8 128 10 C141 10 143 13 143 30 C144 49 141 52 125 52 C110 52 110 49 110 37 C110 25 106 22 93 22 C77 22 74 25 74 39 C74 56 73 60 61 60 C47 60 45 54 45 31 Z',
+      'M150 22 Q150 12 161 12 L197 11 Q208 11 208 21 L208 42 Q208 52 198 52 L182 53 C169 53 168 56 168 70 C168 89 164 92 144 92 C127 92 120 88 120 75 C120 60 128 58 141 53 C153 49 148 39 150 22 Z',
+      'M9 123 C9 97 14 94 39 94 C65 94 75 94 75 107 C75 119 68 118 52 122 C38 125 37 129 38 150 C39 176 38 183 22 184 C10 185 9 181 9 161 Z',
+      'M46 138 C46 126 52 127 65 124 C75 122 78 119 79 108 C80 98 83 96 94 96 C106 96 108 98 108 112 L115 195 C116 205 112 209 99 210 C82 212 79 209 79 195 C79 182 91 160 83 152 C76 143 46 157 46 138 Z',
+      'M112 112 C112 99 118 98 135 98 L159 97 C176 96 179 95 178 79 C177 62 180 59 193 59 C207 59 208 61 208 76 L207 196 Q207 212 194 212 C179 212 180 211 179 197 C178 177 162 189 162 177 C162 166 181 174 181 158 C181 130 180 124 160 124 L124 125 Q112 126 112 112 Z',
+      'M9 209 C9 192 12 189 26 187 C40 186 41 180 45 165 C48 153 52 154 64 154 C79 154 82 158 75 172 C65 192 69 203 85 218 C99 231 96 244 86 250 C76 257 64 232 53 228 C40 222 39 236 35 246 C31 257 10 257 10 245 Z',
+      'M117 151 C116 132 121 130 140 130 L160 130 C174 130 175 134 175 150 C175 165 170 163 159 167 C148 170 148 185 161 187 C172 189 174 192 174 202 C174 213 169 214 157 215 C145 216 157 252 156 268 C155 281 150 283 136 283 C122 283 120 279 121 263 L120 210 C120 191 136 198 136 183 C136 168 117 182 117 151 Z',
+      'M38 263 C38 246 45 234 55 243 C68 254 79 272 94 257 C104 247 85 215 102 213 C114 211 115 215 115 228 L116 272 Q117 285 105 285 L57 285 Q37 285 38 263 Z',
+      'M159 236 C158 218 163 217 181 217 C201 217 205 219 205 235 L204 270 C204 282 201 284 183 284 C164 284 161 281 161 267 Z'
+    ];
+
+    function paint(target) {
+      const ctx = target.getContext('2d');
+      const {width,height} = target;
+      const [,paper,ink] = palettes[current];
+      ctx.fillStyle = paper;
+      ctx.fillRect(0,0,width,height);
+      ctx.fillStyle = ink;
+      ctx.save();
+      const wide = width > height;
+      if (wide) {
+        ctx.translate(width,0);
+        ctx.rotate(Math.PI/2);
+      }
+      const scale = (wide ? height : width)/217;
+      const length = (wide ? width : height)/scale;
+      ctx.scale(scale,scale);
+      // Stretch the central stems on tall phones while keeping both discs round.
+      const extra = Math.max(0,length-294);
+      ctx.scale(1,Math.min(1,length/294));
+      for (const path of contours) {
+        let coordinate = 0;
+        const adjusted = path.replace(/\d+/g, value => {
+          if (coordinate++ % 2 === 0) return value;
+          const y = Number(value);
+          return y + extra*Math.min(1,Math.max(0,(y-68)/179));
+        });
+        ctx.fill(new Path2D(adjusted));
+      }
+      for (const [x,y,r] of [[92,43,13],[22,270+extra,13.5]]) {
+        ctx.beginPath();
+        ctx.arc(x,y,r,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      const ratio = Math.min(devicePixelRatio,2);
+      canvas.width = Math.round(canvas.clientWidth*ratio);
+      canvas.height = Math.round(canvas.clientHeight*ratio);
+      canvas.setAttribute('aria-label', 'Ink Forms · ' + palettes[current][0] + ' — click for next palette');
+      paint(canvas);
+    }
+    function change(step) {
+      current = (current + step + palettes.length) % palettes.length;
+      render();
+    }
+    const download = setupPngExport(() => 'ink-forms-' + palettes[current][0].toLowerCase(), paint);
+    canvas.onclick = () => change(1);
+    addEventListener('keydown', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowLeft') change(-1);
+      if (event.key === 'ArrowRight') change(1);
+      if (event.key.toLowerCase() === 's') download();
+    });
+    addEventListener('resize',render);
+    render();
+    setupDevicePreview(canvas, render);
+  </script>
+</body>
+</html>
