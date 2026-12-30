@@ -1,0 +1,33 @@
+.gallery-link {
+  position: fixed;
+  top: max(14px, 4.5vh);
+  right: calc(4.5vw + 42px + 10px);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #fff9ed99;
+  border-radius: 50%;
+  color: #fff9ed;
+  background: #17191caa;
+  text-decoration: none;
+}
+
+.gallery-link:is(:hover, :focus-visible) {
+  color: #17191c;
+  background: #fff9ed;
+}
+
+.controls .gallery-link,
+header .gallery-link {
+  position: static;
+}
+
+header .gallery-link {
+  align-self: center;
+}
+
+header .gallery-link + h1 {
+  margin-right: auto;
+}

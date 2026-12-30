@@ -5,7 +5,7 @@ const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
 const imageURL = host ? new URL(image, `https://${host}`).href : image;
 
 mkdirSync('dist/previews', { recursive: true });
-for (const asset of ['favicon.svg', 'png-export.js']) {
+for (const asset of ['favicon.svg', 'gallery-link.css', 'png-export.js']) {
   copyFileSync(asset, 'dist/' + asset);
 }
 for (const file of readdirSync('previews')) {
