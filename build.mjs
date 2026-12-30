@@ -1,12 +1,22 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const image = 'previews/wallpaper-preview.jpg';
-const html = readFileSync('wallpaper.html', 'utf8');
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
 const imageURL = host ? new URL(image, `https://${host}`).href : image;
 
-// Emit absolute image URLs in the initial HTML for social crawlers.
 mkdirSync('dist/previews', { recursive: true });
-copyFileSync('favicon.svg', 'dist/favicon.svg');
-copyFileSync(image, 'dist/' + image);
-writeFileSync('dist/index.html', html.replaceAll(`content="${image}"`, `content="${imageURL}"`));
+for (const asset of ['favicon.svg', 'png-export.js']) {
+  copyFileSync(asset, 'dist/' + asset);
+}
+for (const file of readdirSync('previews')) {
+  if (/\.(jpg|webp)$/i.test(file)) {
+    copyFileSync('previews/' + file, 'dist/previews/' + file);
+  }
+}
+
+// Keep index.html as the gallery and preserve each wallpaper's URL.
+for (const page of readdirSync('.').filter(file => file.endsWith('.html'))) {
+  const html = readFileSync(page, 'utf8');
+  // Emit absolute image URLs in the initial HTML for social crawlers.
+  writeFileSync('dist/' + page, html.replaceAll(`content="${image}"`, `content="${imageURL}"`));
+}
